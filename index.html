@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA Ecosystem | 千億級賽博感官矩陣</title>
+    <style>
+        /* =========================================
+           [ARCHITECTURE] CORE VARIABLES
+           ========================================= */
+        :root {
+            --midnight: #010102;
+            --space-gray: #090a0c;
+            --starlight: #f5f5f7;
+            --accent: #ff003c; /* Cyber-Crimson */
+            --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", sans-serif;
+            --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
+        
+        /* Disable native scrolling, hide scrollbars */
+        html, body { 
+            width: 100%; height: 100%; overflow: hidden; 
+            background-color: var(--midnight); color: var(--starlight); 
+            font-family: var(--font-main); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+        }
+
+        /* Ambient Noise Overlay */
+        body::before {
+            content: ''; position: fixed; inset: 0; z-index: 99998; pointer-events: none; opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* =========================================[DEPT: VIRTUAL SCROLL] SMOOTH WRAPPER
+           ========================================= */
+        #smooth-wrapper {
+            position: fixed; top: 0; left: 0; width: 100%; 
+            will-change: transform; transform: translate3d(0, 0, 0);
+        }
+
+        /* =========================================
+           [DEPT: FLUID DYNAMICS] LIQUID SCROLLBAR (GPU Optimized)
+           ========================================= */
+        .liquid-scroll-container {
+            position: fixed; right: 1.5vw; top: 12vh; bottom: 12vh; width: 14px; z-index: 9999;
+            background: rgba(255, 255, 255, 0.02); border-radius: 20px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.05);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        }
+        /* Gooey layer wrapper to prevent masking the drop */
+        .liquid-scroll-gooey {
+            position: absolute; inset: -10px; pointer-events: none;
+            filter: url('#gooey-scroll');
+        }
+        /* The main fluid column */
+        .liquid-scroll-fill {
+            position: absolute; bottom: 10px; left: 50%; width: 6px; height: calc(100% - 20px);
+            margin-left: -3px; background: var(--accent); border-radius: 10px;
+            transform-origin: bottom; transform: scaleY(0); will-change: transform;
+            box-shadow: 0 0 15px rgba(255,0,60,0.4);
+        }
+        /* The surface tension drop */
+        .liquid-scroll-drop {
+            position: absolute; bottom: 10px; left: 50%; width: 14px; height: 14px;
+            margin-left: -7px; background: var(--accent); border-radius: 50%;
+            transform-origin: center; will-change: transform;
+        }
+
+        /* =========================================
+           [DEPT: OPTICS] CURSOR & BACKGROUND
+           ========================================= */
+        .bg-fluid-layer { position: fixed; inset: 0; z-index: -2; overflow: hidden; filter: url('#gooey-bg'); pointer-events: none; }
+        .bg-blob { position: absolute; border-radius: 50%; filter: blur(40px); opacity: 0.3; will-change: transform; }
+        .blob-a { width: 60vw; height: 60vw; background: #1a050a; top: -10%; left: -10%; }
+        .blob-b { width: 70vw; height: 70vw; background: #0a0510; bottom: -20%; right: -10%; }
+        #mouse-blob { width: 400px; height: 400px; background: rgba(255, 0, 60, 0.05); top: -200px; left: -200px; mix-blend-mode: screen; transition: opacity 0.5s; }
+        
+        #cursor-lens {
+            position: fixed; top: 0; left: 0; width: 18px; height: 18px; border-radius: 50%; pointer-events: none; z-index: 99999;
+            background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.9), rgba(255,255,255,0.05));
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 0 4px rgba(255,255,255,0.8);
+            backdrop-filter: blur(6px) saturate(200%); -webkit-backdrop-filter: blur(6px) saturate(200%);
+            border: 1px solid rgba(255,255,255,0.4); mix-blend-mode: screen;
+            will-change: transform, width, height; transform: translate3d(-50%, -50%, 0);
+            transition: width 0.3s var(--ease-expo), height 0.3s var(--ease-expo), background 0.3s, border-color 0.3s;
+        }
+        #cursor-lens.active {
+            width: 80px; height: 80px; border-color: rgba(255,0,60,0.4);
+            background: radial-gradient(circle at 50% 50%, rgba(255,0,60,0.1), rgba(255,255,255,0.02));
+            backdrop-filter: blur(20px) saturate(250%); -webkit-backdrop-filter: blur(20px) saturate(250%);
+        }
+
+        /* =========================================
+           [DEPT: UI/UX] NAVIGATION
+           ========================================= */
+        nav {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 75px; z-index: 10000;
+            background: rgba(2, 2, 3, 0.5); backdrop-filter: blur(30px) saturate(200%); -webkit-backdrop-filter: blur(30px) saturate(200%);
+            border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; justify-content: space-between; align-items: center; padding: 0 5vw;
+        }
+        .logo { display: flex; align-items: center; gap: 15px; font-weight: 800; font-size: 1.4rem; letter-spacing: 0.25em; text-transform: uppercase; }
+        .nav-links { display: flex; gap: 3vw; font-size: 0.8rem; color: #888; font-weight: 600; letter-spacing: 0.1em; }
+        .nav-links a { color: inherit; text-decoration: none; transition: color 0.3s; position: relative; }
+        .nav-links a:hover, .nav-links a.active { color: #fff; text-shadow: 0 0 12px rgba(255,255,255,0.5); }
+        .nav-links a.active::after { content: ''; position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); width: 20px; height: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+        /* =========================================
+           [DEPT: ENGINEERING] LIQUID PANELS & LAYOUT
+           ========================================= */
+        section { position: relative; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 15vh 6vw; border-bottom: 1px solid rgba(255,255,255,0.02); }
+        .container { max-width: 1400px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8vw; z-index: 10; }
+        .container.reverse { flex-direction: row-reverse; }
+        .container.center { flex-direction: column; text-align: center; justify-content: center; }
+        .interactive-stage { flex: 1.2; display: flex; justify-content: center; align-items: center; perspective: 1500px; position: relative; width: 100%; height: 500px; }
+
+        /* Liquid Glass Card (CPU Optimized) */
+        .liquid-panel {
+            position: relative; background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%);
+            border: 1px solid rgba(255,255,255,0.08); padding: 4.5rem 3.5rem; width: 100%; max-width: 650px;
+            border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+            box-shadow: inset 2px 2px 10px rgba(255,255,255,0.1), inset -2px -2px 15px rgba(0,0,0,0.6), 0 40px 80px -20px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.05);
+            backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%);
+            animation: morph-liquid 15s ease-in-out infinite alternate; overflow: hidden; transform-style: preserve-3d;
+        }
+        /* Specular Highlight driven by JS */
+        .liquid-panel::before {
+            content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; z-index: 1;
+            background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.15), transparent 50%);
+            transition: opacity 0.3s;
+        }
+        .liquid-content { position: relative; z-index: 2; transform: translateZ(40px); text-align: left; }
+        .center .liquid-content { text-align: center; }
+
+        @keyframes morph-liquid {
+            0% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; } 33% { border-radius: 60% 40% 30% 70% / 50% 60% 40% 50%; }
+            66% { border-radius: 50% 70% 40% 60% / 60% 40% 70% 30%; } 100% { border-radius: 70% 30% 50% 50% / 30% 50% 50% 70%; }
+        }
+
+        h5 { font-size: 0.8rem; letter-spacing: 0.5em; color: var(--accent); text-transform: uppercase; margin-bottom: 1.5rem; font-weight: 700; text-shadow: 0 0 15px var(--accent-glow); }
+        h1 { font-size: clamp(2.5rem, 4vw, 4.5rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 1.5rem; background: linear-gradient(180deg, #fff 0%, #666 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        p { font-size: clamp(1.1rem, 1.2vw, 1.25rem); line-height: 1.8; color: #a1a1a6; font-weight: 400; margin-bottom: 2rem; }
+        .highlight { color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 0 15px rgba(255,255,255,0.4); font-weight: 600; }
+
+        /* Reveal Logic (Triggered by layout cache) */
+        .reveal { opacity: 0; transform: translateY(60px); transition: all 1.2s var(--ease-expo); will-change: transform, opacity; }
+        .in-view.reveal, .in-view .reveal { opacity: 1; transform: translateY(0); }
+        .delay-1 { transition-delay: 0.1s; } .delay-2 { transition-delay: 0.2s; } .delay-3 { transition-delay: 0.3s; }
+
+        /* =========================================
+           [DEPT: INTERACTIVE TOYS]
+           ========================================= */
+        .toy-box { 
+            width: 450px; height: 450px; border-radius: 50px; background: linear-gradient(145deg, #0d0d10, #050506);
+            border: 1px solid rgba(255,255,255,0.04); box-shadow: inset 0 0 30px rgba(0,0,0,0.8), 0 40px 80px rgba(0,0,0,0.9);
+            display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; transform-style: preserve-3d;
+        }
+
+        /* 1. Pro Underwear 3D */
+        .aura-body { fill: var(--space-gray); stroke: rgba(255,255,255,0.08); stroke-width: 1.5; }
+        .aura-waistband { fill: url(#metal-grad); stroke: rgba(255,255,255,0.15); stroke-width: 1; }
+        .aura-glass { fill: rgba(255,255,255,0.02); filter: blur(2px); mix-blend-mode: screen; }
+
+        /* 2. Neural Link Spine */
+        .spine-container { display: flex; flex-direction: column; gap: 8px; transform: translateZ(50px); }
+        .vertebra { width: 60px; height: 20px; background: #1a1a1c; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 0 10px #000; transition: 0.2s; position: relative; }
+        .vertebra::after { content:''; position:absolute; inset:0; margin:auto; width:8px; height:8px; background:var(--accent); border-radius:50%; opacity:0.1; transition:0.1s; }
+        .vertebra.active::after { opacity:1; box-shadow: 0 0 20px var(--accent); }
+
+        /* 3. Fluid Lubricant Cartridge */
+        .fluid-cartridge { width: 140px; height: 320px; border-radius: 70px; border: 2px solid rgba(255,255,255,0.05); background: #000; position: relative; overflow: hidden; box-shadow: inset 0 0 50px rgba(0,0,0,0.9); }
+        .fluid-level { position: absolute; bottom: 0; width: 100%; height: 30%; background: var(--accent); filter: url(#gooey-bg); transition: background 0.3s; transform-origin: bottom; will-change: transform; }
+        
+        /* 4. Chastity Dome Quantum Evasion */
+        .chastity-arena { width: 100%; height: 100%; background: repeating-linear-gradient(45deg, rgba(255,0,60,0.02) 0px, rgba(255,0,60,0.02) 2px, transparent 2px, transparent 10px); position: relative; }
+        .safe-zone { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 140px; height: 140px; border: 2px dashed #0f0; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #0f0; font-size: 0.8rem; text-align: center; letter-spacing: 0.2em; box-shadow: 0 0 20px rgba(0,255,0,0.1); }
+        #chase-dot { position: absolute; top: 20%; left: 20%; width: 50px; height: 50px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 20px var(--accent), inset 0 0 15px #fff; display: flex; justify-content: center; align-items: center; will-change: transform; }
+        #chase-dot::after { content: ''; width: 16px; height: 16px; background: #fff; border-radius: 50%; }
+        .taunt-msg { position: absolute; top: 30px; width: 100%; text-align: center; color: var(--accent); font-family: monospace; font-size: 0.9rem; letter-spacing: 0.2em; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+
+        /* 5. G2 Mattress Surface */
+        .mattress-grid { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(12, 1fr); width: 100%; height: 100%; padding: 20px; gap: 4px; }
+        .mattress-cell { background: rgba(255,255,255,0.02); border-radius: 8px; transition: transform 0.4s cubic-bezier(0.1, 0.8, 0.3, 1), background 0.4s; }
+        .mattress-cell.pressed { transform: scale(0.2) translateZ(-50px); background: rgba(255,0,60,0.6); box-shadow: 0 0 20px rgba(255,0,60,0.4); transition: transform 0.05s, background 0.05s; }
+
+    </style>
+</head>
+<body>
+
+    <!-- SVG DEFINITIONS (Filters & Masks) -->
+    <svg style="display: none;">
+        <defs>
+            <!-- Background Gooey -->
+            <filter id="gooey-bg"><feGaussianBlur in="SourceGraphic" stdDeviation="35" result="blur" /><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 60 -30" /></filter>
+            <!-- High Frequency Gooey for the Scrollbar -->
+            <filter id="gooey-scroll"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" /><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 25 -10" /></filter>
+            <!-- Apple Butt Logo Mask -->
+            <mask id="apple-butt"><rect width="100" height="100" fill="white" /><circle cx="85" cy="55" r="16" fill="black" /></mask>
+            <!-- 3D Metal Gradient -->
+            <linearGradient id="metal-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2a2c2f" /><stop offset="50%" stop-color="#0b0c0e" /><stop offset="100%" stop-color="#010102" />
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- OPTICAL BACKGROUND & CURSOR -->
+    <div class="bg-fluid-layer"><div class="bg-blob blob-a" id="blob-a"></div><div class="bg-blob blob-b" id="blob-b"></div><div class="bg-blob" id="mouse-blob"></div></div>
+    <div id="cursor-lens"></div>
+
+    <!-- GPU LIQUID SCROLL PROGRESS -->
+    <div class="liquid-scroll-container">
+        <div class="liquid-scroll-gooey">
+            <div class="liquid-scroll-fill" id="scroll-fill"></div>
+            <div class="liquid-scroll-drop" id="scroll-drop"></div>
+        </div>
+    </div>
+
+    <!-- GLOBAL NAVIGATION -->
+    <nav>
+        <div class="logo">
+            <svg width="32" height="32" viewBox="0 0 100 100">
+                <path d="M50 30 Q65 10 65 30 Q50 50 50 30" fill="#fff"/>
+                <g mask="url(#apple-butt)"><path d="M50 40 C20 10, 0 40, 20 75 C35 95, 50 95, 50 90 C50 95, 65 95, 80 75 C100 40, 80 10, 50 40" fill="#fff"/></g>
+                <path d="M50 40 Q50 60 50 90" stroke="var(--midnight)" stroke-width="2" fill="none"/>
+            </svg>
+            <span>AURA</span>
+        </div>
+        <div class="nav-links">
+            <a href="#hero" class="active">矩陣起源</a>
+            <a href="#pro">AURA Pro</a>
+            <a href="#link">Neural 植入</a>
+            <a href="#fluid">液態潤滑匣</a>
+            <a href="#dome">穹頂貞操鎖</a>
+            <a href="#bed">G2 睡眠網格</a>
+            <a href="#checkout" style="background:#fff; color:#000; padding:8px 20px; border-radius:25px; font-weight:800;">授權簽署</a>
+        </div>
+    </nav>
+
+    <!-- =========================================
+         [DEPT: CONTENT] VIRTUAL SCROLL WRAPPER
+         ========================================= -->
+    <div id="smooth-wrapper">
+
+        <!-- 1. HERO -->
+        <section id="hero">
+            <div class="container center">
+                <div class="liquid-panel reveal interactive-tilt" style="max-width: 800px;">
+                    <div class="liquid-content">
+                        <h5>The Cyber-Pleasure Ecosystem</h5>
+                        <h1>重新定義你的<br>感官控制權。</h1>
+                        <p>我們不再滿足於改變布料。我們殖民了你的神經系統。<br>從尾椎骨的神經直連，到光學純淨的液態潤滑，再到無法破解的貞操穹頂。<span class="highlight">AURA Ecosystem</span> 是人類感官的最終進化。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. AURA PRO -->
+        <section id="pro">
+            <div class="container">
+                <div class="liquid-panel reveal delay-1 interactive-tilt">
+                    <div class="liquid-content">
+                        <h5>01. AURA Pro Base Layer</h5>
+                        <h1>完美無縫的<br>實體 3D 解剖。</h1>
+                        <p>生態鏈的基石。移除所有縫線，採用航太級鈦金屬與液態玻璃。你的臀部幾何，將被強制矯正成 Apple 最愛用的 <span class="highlight">G2 連續曲率圓角矩形 (Squircle)</span>。<br><br>拖曳右側模型，感受那毫無破綻的折射深度。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box interactive-tilt" style="background: transparent; border: none; box-shadow: none;">
+                        <svg id="model-3d" viewBox="0 0 200 150" style="position:absolute; inset:0; width:100%; height:100%; filter: drop-shadow(0 40px 50px rgba(0,0,0,0.9)); will-change: transform;">
+                            <path class="aura-body" d="M 20 40 Q 100 60 180 40 Q 190 80 160 130 Q 130 145 100 135 Q 70 145 40 130 Q 10 80 20 40 Z" />
+                            <rect class="aura-waistband" x="15" y="20" width="170" height="25" rx="10" />
+                            <path class="aura-glass" d="M 20 40 Q 100 50 180 40 Q 185 60 160 80 Q 100 40 40 80 Z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. AURA LINK -->
+        <section id="link">
+            <div class="container reverse">
+                <div class="liquid-panel reveal delay-1 interactive-tilt">
+                    <div class="liquid-content">
+                        <h5>02. AURA Neural Link</h5>
+                        <h1>繞過大腦，<br>直達高潮。</h1>
+                        <p>一塊植入尾椎骨的 18 核心仿生晶片。直接攔截脊髓神經訊號，達成 <span class="highlight">0.0001 毫秒</span> 的指令傳輸。伴侶在遠端的每一次滑動，都會化為精準的電流轟炸。<br><br>游標滑過右側脊椎模型，測試神經元突觸傳輸。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box interactive-tilt">
+                        <div class="spine-container" id="spine"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. AURA FLUID -->
+        <section id="fluid">
+            <div class="container">
+                <div class="liquid-panel reveal delay-1 interactive-tilt">
+                    <div class="liquid-content">
+                        <h5>03. Optically Pure Fluid</h5>
+                        <h1>光學級純淨，<br>自適應黏稠度。</h1>
+                        <p>世界上第一款可藉由演算法改變摩擦係數的液態玻璃潤滑匣。晶片偵測到充血度上升時，會自動改變分子結構，呈現完美的 <span class="highlight">黏稠流動 (Viscous Flow)</span>。<br><br>上下拖曳右側液體，手動超載情慾水位。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box interactive-tilt" style="background: transparent; border: none; box-shadow: none;">
+                        <div class="fluid-cartridge" id="fluid-tube">
+                            <div class="fluid-level" id="fluid-fill"></div>
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); color: rgba(255,255,255,0.3); font-weight: 800; letter-spacing: 0.2em; pointer-events: none; white-space: nowrap;">DRAG TO AROUSE</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. AURA DOME -->
+        <section id="dome">
+            <div class="container reverse">
+                <div class="liquid-panel reveal delay-1 interactive-tilt">
+                    <div class="liquid-content">
+                        <h5>04. Absolute Zero Dome</h5>
+                        <h1>量子級閃避，<br>絕對貞操封鎖。</h1>
+                        <p>未經 Face ID 授權，高張力鈦金屬穹頂將全面鎖死，主動切斷海綿體供血。A1 晶片具備 <span class="highlight">量子預判能力</span>。<br><br>試著把右側紅點拖入安全區解鎖？你永遠無法戰勝演算法。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box interactive-tilt" id="arena-box">
+                        <div class="chastity-arena">
+                            <div class="taunt-msg" id="taunt-msg">SYSTEM SECURE</div>
+                            <div class="safe-zone">FACE ID<br>UNLOCK</div>
+                            <div id="chase-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. AURA BED -->
+        <section id="bed">
+            <div class="container">
+                <div class="liquid-panel reveal delay-1 interactive-tilt">
+                    <div class="liquid-content">
+                        <h5>05. G2 Liquid Mattress</h5>
+                        <h1>捕捉每一次<br>無助的翻身。</h1>
+                        <p>由數百萬個液態金屬微粒構成的網格床墊。它能感知身體幾何，並在懲罰模式啟動時 <span class="highlight">瞬間抽離支撐力</span>，讓你深陷其中無法發力。<br><br>在右側網格上滑動，感受表面張力被破壞的瞬間。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box interactive-tilt">
+                        <div class="mattress-grid" id="mattress-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. CHECKOUT -->
+        <section id="checkout" style="min-height: 85vh;">
+            <div class="container center">
+                <div class="liquid-panel reveal interactive-tilt" style="max-width: 850px;">
+                    <div class="liquid-content" style="text-align: center;">
+                        <svg width="60" height="60" viewBox="0 0 100 100" style="margin-bottom: 2rem; margin-inline:auto;">
+                            <path d="M50 30 Q65 10 65 30 Q50 50 50 30" fill="#fff"/>
+                            <g mask="url(#apple-butt)"><path d="M50 40 C20 10, 0 40, 20 75 C35 95, 50 95, 50 90 C50 95, 65 95, 80 75 C100 40, 80 10, 50 40" fill="#fff"/></g>
+                        </svg>
+                        <h5>The 100-Year Contract</h5>
+                        <h1>交出靈魂，<br>NT$ 1,489,900 起。</h1>
+                        <p style="margin-bottom: 3.5rem;">購買即代表同意我們派出武裝醫療團隊至府上，為您進行<span class="highlight">脊椎晶片植入與鈦金屬永久縫合手術</span>。終止合約將導致神經熔毀。</p>
+                        <a href="#" style="display: inline-block; padding: 18px 50px; background: #fff; color: #000; border-radius: 35px; font-weight: 800; font-size: 1.3rem; text-decoration: none; box-shadow: 0 10px 30px rgba(255,255,255,0.2);">無條件投降並簽署</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div> <!-- End Smooth Wrapper -->
+
+    <!-- =========================================
+         [DEPT: LOGIC] ULTRA-PERFORMANCE JS ENGINE
+         ========================================= -->
+    <script>
+        // --- 1. CORE ENGINE VARIABLES ---
+        let winH = window.innerHeight, winW = window.innerWidth;
+        let mouseX = winW / 2, mouseY = winH / 2;
+        let cursorX = mouseX, cursorY = mouseY, blobX = mouseX, blobY = mouseY;
+        
+        // Virtual Scroll & Caching
+        let targetScrollY = 0, currentScrollY = 0, maxScroll = 0;
+        let sectionData =[], panelData =[], tubeHeight = 0;
+        
+        // 3D Model Variables
+        let cRotX = -10, cRotY = 0, tRotX = -10, tRotY = 0;
+        let chaseX = 50, chaseY = 50, tChaseX = 50, tChaseY = 50;
+
+        // DOM Elements
+        const scrollWrapper = document.getElementById('smooth-wrapper');
+        const scrollFill = document.getElementById('scroll-fill');
+        const scrollDrop = document.getElementById('scroll-drop');
+        const cursorLens = document.getElementById('cursor-lens');
+        const mouseBlob = document.getElementById('mouse-blob');
+        const bgBlobA = document.getElementById('blob-a');
+        const bgBlobB = document.getElementById('blob-b');
+        const model3D = document.getElementById('model-3d');
+        const sections = document.querySelectorAll('section');
+        const liquidPanels = document.querySelectorAll('.liquid-panel');
+
+        // --- 2. LAYOUT CACHING (The secret to 120fps) ---
+        function calculateLayout() {
+            winH = window.innerHeight; winW = window.innerWidth;
+            maxScroll = Math.max(0, scrollWrapper.offsetHeight - winH);
+            tubeHeight = document.querySelector('.liquid-scroll-container').offsetHeight - 20; // -20 for padding
+
+            sectionData = Array.from(sections).map(sec => ({
+                el: sec, id: sec.id, top: sec.offsetTop, bottom: sec.offsetTop + sec.offsetHeight
+            }));
+
+            panelData = Array.from(liquidPanels).map(panel => ({
+                el: panel, top: panel.getBoundingClientRect().top + currentScrollY, // Absolute top
+                left: panel.getBoundingClientRect().left, height: panel.offsetHeight
+            }));
+        }
+        
+        // Use ResizeObserver for perfect dimension tracking without polling
+        new ResizeObserver(calculateLayout).observe(scrollWrapper);
+
+        // --- 3. VIRTUAL SCROLL & INPUT ---
+        window.addEventListener('wheel', e => {
+            e.preventDefault();
+            targetScrollY += e.deltaY * 1.2;
+            targetScrollY = Math.max(0, Math.min(targetScrollY, maxScroll));
+        }, { passive: false });
+
+        window.addEventListener('mousemove', e => {
+            mouseX = Math.max(0, Math.min(winW, e.clientX));
+            mouseY = Math.max(0, Math.min(winH, e.clientY));
+            cursorLens.style.opacity = '1';
+        });
+
+        // --- 4. MASTER RENDER LOOP (Compositing Only) ---
+        function render() {
+            // A. Virtual Scroll Lerp
+            let scrollDiff = targetScrollY - currentScrollY;
+            currentScrollY += scrollDiff * 0.08;
+            scrollWrapper.style.transform = `translate3d(0, ${-currentScrollY}px, 0)`;
+
+            // B. Liquid Scrollbar Physics (100% GPU, NO Height calculation)
+            let scrollPct = maxScroll > 0 ? currentScrollY / maxScroll : 0;
+            scrollPct = Math.max(0, Math.min(1, scrollPct));
+            
+            // Fill scale
+            scrollFill.style.transform = `scaleY(${scrollPct})`;
+            
+            // Drop translation and dynamic stretch based on velocity
+            let dropY = -(scrollPct * tubeHeight);
+            let velocity = Math.abs(scrollDiff);
+            let stretch = Math.min(2.5, 1 + velocity * 0.003); // Stretch cap at 2.5
+            let squeeze = 1 / stretch; // Maintain visual volume
+            scrollDrop.style.transform = `translate3d(0, ${dropY}px, 0) scale(${squeeze}, ${stretch})`;
+
+            // C. Section Visibility (from Cache)
+            let viewTop = currentScrollY, viewBottom = currentScrollY + winH;
+            sectionData.forEach(sec => {
+                if (sec.top < viewBottom - (winH*0.1) && sec.bottom > viewTop) {
+                    sec.el.classList.add('in-view');
+                    document.querySelectorAll('.nav-links a').forEach(link => {
+                        link.classList.remove('active');
+                        if(link.getAttribute('href') === `#${sec.id}`) link.classList.add('active');
+                    });
+                }
+            });
+
+            // D. Liquid Panel Specular tracking (from Cache)
+            panelData.forEach(p => {
+                let screenY = p.top - currentScrollY;
+                if (screenY < winH && screenY + p.height > 0) {
+                    p.el.style.setProperty('--mx', `${mouseX - p.left}px`);
+                    p.el.style.setProperty('--my', `${mouseY - screenY}px`);
+                }
+            });
+
+            // E. Cursor & Background Smoothness + Scroll Inertia
+            cursorX += (mouseX - cursorX) * 0.25; cursorY += (mouseY - cursorY) * 0.25;
+            cursorLens.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0) translate(-50%, -50%)`;
+            
+            blobX += (mouseX - blobX) * 0.04; 
+            // Add scroll velocity to blob Y for vertical inertia feel
+            blobY += (mouseY - blobY) * 0.04 + (scrollDiff * 0.05);
+            mouseBlob.style.transform = `translate3d(${blobX}px, ${blobY}px, 0)`;
+            
+            // Parallax the background blobs slightly on scroll
+            bgBlobA.style.transform = `translate3d(0, ${-currentScrollY * 0.1}px, 0)`;
+            bgBlobB.style.transform = `translate3d(0, ${-currentScrollY * 0.05}px, 0)`;
+
+            // F. 3D Model Lerp
+            cRotX += (tRotX - cRotX) * 0.08; cRotY += (tRotY - cRotY) * 0.08;
+            if(model3D) model3D.style.transform = `translateZ(60px) rotateX(${cRotX}deg) rotateY(${cRotY}deg)`;
+
+            // G. Chastity Dot Lerp (Quantum evasion logic updates target)
+            chaseX += (tChaseX - chaseX) * 0.15; chaseY += (tChaseY - chaseY) * 0.15;
+            const dot = document.getElementById('chase-dot');
+            if(dot) dot.style.transform = `translate3d(${chaseX}px, ${chaseY}px, 0)`;
+
+            requestAnimationFrame(render);
+        }
+        requestAnimationFrame(render);
+
+        // --- 5. UI INTERACTIONS ---
+        
+        // Nav Links hijack for virtual scroll
+        document.querySelectorAll('.nav-links a').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href').replace('#', '');
+                const targetSec = sectionData.find(s => s.id === targetId);
+                if (targetSec) {
+                    targetScrollY = Math.max(0, Math.min(targetSec.top, maxScroll));
+                }
+            });
+        });
+
+        // Global Tilt Panels
+        document.querySelectorAll('.interactive-tilt').forEach(el => {
+            let pTx = 0, pTy = 0, pCx = 0, pCy = 0;
+            el.addEventListener('mousemove', e => {
+                const rect = el.getBoundingClientRect();
+                const x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+                const y = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+                pTx = y * -6; pTy = x * 6;
+            });
+            el.addEventListener('mouseleave', () => { pTx = 0; pTy = 0; });
+            function rt() {
+                pCx += (pTx - pCx) * 0.1; pCy += (pTy - pCy) * 0.1;
+                el.style.transform = `perspective(1200px) rotateX(${pCx}deg) rotateY(${pCy}deg) scale3d(1.01, 1.01, 1.01)`;
+                requestAnimationFrame(rt);
+            }
+            rt();
+        });
+
+        // Specific 3D Model Driver
+        const stage3D = document.querySelector('#pro .toy-box');
+        if(stage3D) {
+            stage3D.addEventListener('mousemove', e => {
+                const rect = stage3D.getBoundingClientRect();
+                tRotX = -10 + (Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1)) * -35);
+                tRotY = (Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1)) * 50);
+            });
+            stage3D.addEventListener('mouseleave', () => { tRotX = -10; tRotY = 0; });
+        }
+
+        // Hover States
+        document.querySelectorAll('a, .toy-box').forEach(el => {
+            el.addEventListener('mouseenter', () => cursorLens.classList.add('active'));
+            el.addEventListener('mouseleave', () => cursorLens.classList.remove('active'));
+        });
+
+        // --- 6. TOY IMPLEMENTATIONS ---
+
+        // Toy A: Spine
+        const spine = document.getElementById('spine');
+        for(let i=0; i<12; i++) {
+            const v = document.createElement('div'); v.className = 'vertebra'; spine.appendChild(v);
+        }
+        spine.addEventListener('mousemove', e => {
+            const rect = spine.getBoundingClientRect();
+            const idx = Math.floor(Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)) * 12);
+            document.querySelectorAll('.vertebra').forEach((v, i) => {
+                if(i === idx) v.classList.add('active'); else setTimeout(() => v.classList.remove('active'), 250);
+            });
+        });
+
+        // Toy B: Fluid Cartridge
+        const fluidTube = document.getElementById('fluid-tube');
+        const fluidFill = document.getElementById('fluid-fill');
+        let isDraggingFluid = false;
+        fluidTube.addEventListener('mousedown', () => isDraggingFluid = true);
+        window.addEventListener('mouseup', () => isDraggingFluid = false);
+        fluidTube.addEventListener('mousemove', e => {
+            if(!isDraggingFluid) return;
+            const rect = fluidTube.getBoundingClientRect();
+            let pct = 100 - (((e.clientY - rect.top) / rect.height) * 100);
+            pct = Math.max(10, Math.min(100, pct));
+            // We use height here because it's a localized, isolated toy interaction, not the main scroll. 
+            // ScaleY would warp the gooey border. It's performant enough for a small component.
+            fluidFill.style.transform = `scaleY(${pct / 30})`; // Base is 30% height
+            const r = 255, g = Math.max(0, 100 - pct), b = Math.max(60, 150 - pct);
+            document.documentElement.style.setProperty('--fluid-color', `rgb(${r}, ${g}, ${b})`);
+        });
+
+        // Toy C: Quantum Chastity Evasion
+        const arenaBox = document.getElementById('arena-box');
+        const tauntMsg = document.getElementById('taunt-msg');
+        const taunts =["BIOMETRIC DENIED", "TOO SLOW.", "LOCK ENGAGED", "QUANTUM JUMP", "SUBMIT."];
+        
+        arenaBox.addEventListener('mousemove', e => {
+            const rect = arenaBox.getBoundingClientRect();
+            // Local mouse coordinates
+            const lX = e.clientX - rect.left;
+            const lY = e.clientY - rect.top;
+            
+            // Dot center (width is 50, so +25)
+            const dCX = chaseX + 25;
+            const dCY = chaseY + 25;
+            
+            const dist = Math.hypot(lX - dCX, lY - dCY);
+            if(dist < 130) {
+                const angle = Math.atan2(dCY - lY, dCX - lX);
+                // Push target away
+                tChaseX = chaseX + Math.cos(angle) * 150;
+                tChaseY = chaseY + Math.sin(angle) * 150;
+                
+                // Quantum Teleport if pushed against walls
+                if (tChaseX < 0 || tChaseX > rect.width - 50 || tChaseY < 0 || tChaseY > rect.height - 50) {
+                    tChaseX = Math.random() * (rect.width - 100) + 25;
+                    tChaseY = Math.random() * (rect.height - 100) + 25;
+                    
+                    // Taunt
+                    tauntMsg.innerText = taunts[Math.floor(Math.random() * taunts.length)];
+                    tauntMsg.style.opacity = '1';
+                    setTimeout(() => tauntMsg.style.opacity = '0', 800);
+                }
+            }
+        });
+
+        // Toy D: Mattress Grid
+        const mattress = document.getElementById('mattress-grid');
+        for(let i=0; i<144; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'mattress-cell';
+            cell.addEventListener('mouseenter', () => {
+                cell.classList.add('pressed');
+                setTimeout(() => cell.classList.remove('pressed'), 600);
+            });
+            mattress.appendChild(cell);
+        }
+
+    </script>
+</body>
+</html>
