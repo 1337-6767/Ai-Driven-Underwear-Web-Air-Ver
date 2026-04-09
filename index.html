@@ -1,213 +1,1226 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AURA Ecosystem | 千億級賽博感官矩陣</title>
     <style>
         /* =========================================
-           [ARCHITECTURE] CORE VARIABLES
+           [ARCH: CSS VARIABLES & RESET] 
            ========================================= */
         :root {
             --midnight: #010102;
             --space-gray: #090a0c;
             --starlight: #f5f5f7;
-            --accent: #ff003c; /* Cyber-Crimson */
+            --accent: #ff003c;
+            --accent-glow: rgba(255, 0, 60, 0.5);
             --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", sans-serif;
-            --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-fluid: cubic-bezier(0.25, 1, 0.5, 1);
+            --ease-bounce: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            --ease-island: cubic-bezier(0.25, 1.5, 0.5, 1);
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
-        
-        /* Disable native scrolling, hide scrollbars */
-        html, body { 
-            width: 100%; height: 100%; overflow: hidden; 
-            background-color: var(--midnight); color: var(--starlight); 
-            font-family: var(--font-main); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none !important;
+            user-select: none;
+            -webkit-user-drag: none;
         }
 
-        /* Ambient Noise Overlay */
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            background-color: var(--midnight);
+            color: var(--starlight);
+            font-family: var(--font-main);
+            -webkit-font-smoothing: antialiased;
+        }
+
         body::before {
-            content: ''; position: fixed; inset: 0; z-index: 99998; pointer-events: none; opacity: 0.035;
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 99998;
+            pointer-events: none;
+            opacity: 0.035;
             background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            will-change: transform;
         }
 
-        /* =========================================[DEPT: VIRTUAL SCROLL] SMOOTH WRAPPER
+        /* =========================================[ARCH: VIRTUAL SCROLL & LIQUID PROGRESS] 
            ========================================= */
         #smooth-wrapper {
-            position: fixed; top: 0; left: 0; width: 100%; 
-            will-change: transform; transform: translate3d(0, 0, 0);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            will-change: transform;
+            transform: translate3d(0, 0, 0);
         }
 
-        /* =========================================
-           [DEPT: FLUID DYNAMICS] LIQUID SCROLLBAR (GPU Optimized)
-           ========================================= */
         .liquid-scroll-container {
-            position: fixed; right: 1.5vw; top: 12vh; bottom: 12vh; width: 14px; z-index: 9999;
-            background: rgba(255, 255, 255, 0.02); border-radius: 20px;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.05);
-            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            position: fixed;
+            right: 1.2vw;
+            top: 12vh;
+            bottom: 12vh;
+            width: 10px;
+            z-index: 9999;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 20px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
         }
-        /* Gooey layer wrapper to prevent masking the drop */
+
         .liquid-scroll-gooey {
-            position: absolute; inset: -10px; pointer-events: none;
+            position: absolute;
+            inset: -20px;
+            pointer-events: none;
             filter: url('#gooey-scroll');
+            overflow: hidden;
         }
-        /* The main fluid column */
+
         .liquid-scroll-fill {
-            position: absolute; bottom: 10px; left: 50%; width: 6px; height: calc(100% - 20px);
-            margin-left: -3px; background: var(--accent); border-radius: 10px;
-            transform-origin: bottom; transform: scaleY(0); will-change: transform;
-            box-shadow: 0 0 15px rgba(255,0,60,0.4);
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            width: 4px;
+            height: 100%;
+            margin-left: -2px;
+            background: var(--accent);
+            border-radius: 10px;
+            transform: translate3d(0, 100%, 0);
+            will-change: transform;
         }
-        /* The surface tension drop */
+
         .liquid-scroll-drop {
-            position: absolute; bottom: 10px; left: 50%; width: 14px; height: 14px;
-            margin-left: -7px; background: var(--accent); border-radius: 50%;
-            transform-origin: center; will-change: transform;
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            margin-left: -5px;
+            margin-top: -5px;
+            background: var(--accent);
+            border-radius: 50%;
+            will-change: transform;
         }
 
         /* =========================================
-           [DEPT: OPTICS] CURSOR & BACKGROUND
+           [ARCH: OPTICS & CURSOR] 
            ========================================= */
-        .bg-fluid-layer { position: fixed; inset: 0; z-index: -2; overflow: hidden; filter: url('#gooey-bg'); pointer-events: none; }
-        .bg-blob { position: absolute; border-radius: 50%; filter: blur(40px); opacity: 0.3; will-change: transform; }
-        .blob-a { width: 60vw; height: 60vw; background: #1a050a; top: -10%; left: -10%; }
-        .blob-b { width: 70vw; height: 70vw; background: #0a0510; bottom: -20%; right: -10%; }
-        #mouse-blob { width: 400px; height: 400px; background: rgba(255, 0, 60, 0.05); top: -200px; left: -200px; mix-blend-mode: screen; transition: opacity 0.5s; }
-        
-        #cursor-lens {
-            position: fixed; top: 0; left: 0; width: 18px; height: 18px; border-radius: 50%; pointer-events: none; z-index: 99999;
-            background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.9), rgba(255,255,255,0.05));
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 0 4px rgba(255,255,255,0.8);
-            backdrop-filter: blur(6px) saturate(200%); -webkit-backdrop-filter: blur(6px) saturate(200%);
-            border: 1px solid rgba(255,255,255,0.4); mix-blend-mode: screen;
-            will-change: transform, width, height; transform: translate3d(-50%, -50%, 0);
-            transition: width 0.3s var(--ease-expo), height 0.3s var(--ease-expo), background 0.3s, border-color 0.3s;
+        .bg-fluid-layer {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            overflow: hidden;
+            filter: url('#gooey-bg');
+            pointer-events: none;
         }
+
+        .bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(45px);
+            opacity: 0.25;
+            will-change: transform;
+        }
+
+        .blob-a {
+            width: 60vw;
+            height: 60vw;
+            background: #1a050a;
+            top: -10%;
+            left: -10%;
+        }
+
+        .blob-b {
+            width: 70vw;
+            height: 70vw;
+            background: #0a0510;
+            bottom: -20%;
+            right: -10%;
+        }
+
+        #mouse-blob {
+            width: 450px;
+            height: 450px;
+            background: rgba(255, 0, 60, 0.15);
+            top: -225px;
+            left: -225px;
+            mix-blend-mode: screen;
+            transition: opacity 0.3s;
+            will-change: transform;
+            filter: blur(50px) saturate(200%);
+        }
+
+        #cursor-lens {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 999999;
+            background: rgba(255, 255, 255, 0.03);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2), inset 0 0 10px rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(8px) saturate(150%);
+            -webkit-backdrop-filter: blur(8px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            will-change: transform, width, height;
+            transform: translate3d(-50%, -50%, 0);
+            transition: width 0.3s var(--ease-bounce), height 0.3s var(--ease-bounce), border-color 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #cursor-lens::after {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #fff;
+            transition: all 0.2s;
+        }
+
         #cursor-lens.active {
-            width: 80px; height: 80px; border-color: rgba(255,0,60,0.4);
-            background: radial-gradient(circle at 50% 50%, rgba(255,0,60,0.1), rgba(255,255,255,0.02));
-            backdrop-filter: blur(20px) saturate(250%); -webkit-backdrop-filter: blur(20px) saturate(250%);
+            width: 80px;
+            height: 80px;
+            border-color: rgba(255, 0, 60, 0.8);
+            background: rgba(255, 0, 60, 0.02);
+            backdrop-filter: blur(12px) saturate(200%);
+            -webkit-backdrop-filter: blur(12px) saturate(200%);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(255, 0, 60, 0.3);
+        }
+
+        #cursor-lens.active::after {
+            transform: scale(0.5);
+            opacity: 0.5;
+        }
+
+        .cursor-trail {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 999998;
+            background: rgba(255, 0, 60, 0.6);
+            box-shadow: 0 0 10px rgba(255, 0, 60, 0.8);
+            will-change: transform;
+            transform: translate3d(-50%, -50%, 0);
+            mix-blend-mode: screen;
         }
 
         /* =========================================
-           [DEPT: UI/UX] NAVIGATION
+           [EPIC: DYNAMIC ISLAND] 
+           ========================================= */
+        #dynamic-island-wrapper {
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 99990;
+            perspective: 1000px;
+        }
+
+        #dynamic-island {
+            width: 120px;
+            height: 35px;
+            background: #000;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            transition: all 0.6s var(--ease-island);
+            transform-origin: top center;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer !important;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #dynamic-island.expanded {
+            width: 320px;
+            height: 140px;
+            border-radius: 35px;
+            background: rgba(10, 10, 12, 0.95);
+            backdrop-filter: blur(20px) saturate(200%);
+            -webkit-backdrop-filter: blur(20px) saturate(200%);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(255, 0, 60, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 0, 60, 0.3);
+        }
+
+        .island-idle {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            opacity: 1;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        #dynamic-island.expanded .island-idle {
+            opacity: 0;
+        }
+
+        .island-idle .sensor {
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            border-radius: 50%;
+            opacity: 0.2;
+        }
+
+        .island-idle .wave {
+            display: flex;
+            gap: 2px;
+            align-items: flex-end;
+            height: 12px;
+        }
+
+        .island-idle .wave span {
+            width: 2px;
+            background: var(--accent);
+            border-radius: 2px;
+            animation: island-wave 1s infinite alternate;
+        }
+
+        .island-idle .wave span:nth-child(2) {
+            animation-delay: -0.2s;
+        }
+
+        .island-idle .wave span:nth-child(3) {
+            animation-delay: -0.4s;
+        }
+
+        @keyframes island-wave {
+            0% {
+                height: 2px;
+            }
+
+            100% {
+                height: 12px;
+            }
+        }
+
+        .island-content {
+            opacity: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            transition: opacity 0.4s 0.1s;
+            pointer-events: none;
+            height: 100%;
+        }
+
+        #dynamic-island.expanded .island-content {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .island-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .island-song-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .island-cover {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #ff003c, #1a0010);
+            box-shadow: 0 5px 15px rgba(255, 0, 60, 0.4);
+            animation: rotate-cover 5s linear infinite;
+        }
+
+        @keyframes rotate-cover {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .island-text h6 {
+            font-size: 0.9rem;
+            color: #fff;
+            margin-bottom: 2px;
+        }
+
+        .island-text p {
+            font-size: 0.7rem;
+            color: #a1a1a6;
+            margin: 0;
+        }
+
+        .island-waveform {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+        }
+
+        .island-waveform div {
+            width: 3px;
+            height: 10px;
+            background: #fff;
+            border-radius: 3px;
+            animation: island-wave 0.8s infinite alternate;
+        }
+
+        .island-waveform div:nth-child(odd) {
+            animation-duration: 0.5s;
+        }
+
+        .island-search {
+            width: 100%;
+            height: 35px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0 15px;
+            color: #fff;
+            font-size: 0.85rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .island-search:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(255, 0, 60, 0.3);
+        }
+
+        .island-search::placeholder {
+            color: #888;
+        }
+
+        /* =========================================
+           [ARCH: NAVIGATION] 
            ========================================= */
         nav {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 75px; z-index: 10000;
-            background: rgba(2, 2, 3, 0.5); backdrop-filter: blur(30px) saturate(200%); -webkit-backdrop-filter: blur(30px) saturate(200%);
-            border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; justify-content: space-between; align-items: center; padding: 0 5vw;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 70px;
+            z-index: 10000;
+            background: rgba(2, 2, 3, 0.5);
+            backdrop-filter: blur(30px) saturate(200%);
+            -webkit-backdrop-filter: blur(30px) saturate(200%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 4vw;
         }
-        .logo { display: flex; align-items: center; gap: 15px; font-weight: 800; font-size: 1.4rem; letter-spacing: 0.25em; text-transform: uppercase; }
-        .nav-links { display: flex; gap: 3vw; font-size: 0.8rem; color: #888; font-weight: 600; letter-spacing: 0.1em; }
-        .nav-links a { color: inherit; text-decoration: none; transition: color 0.3s; position: relative; }
-        .nav-links a:hover, .nav-links a.active { color: #fff; text-shadow: 0 0 12px rgba(255,255,255,0.5); }
-        .nav-links a.active::after { content: ''; position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); width: 20px; height: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        .logo svg {
+            transition: transform 0.4s var(--ease-bounce), filter 0.4s;
+        }
+
+        .logo:hover svg {
+            transform: scale(1.15) rotate(10deg);
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.8));
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5vw;
+            font-size: 0.75rem;
+            color: #888;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .nav-links a {
+            color: inherit;
+            text-decoration: none;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #fff;
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%) scaleX(0);
+            width: 20px;
+            height: 2px;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+            transition: transform 0.3s var(--ease-bounce);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            transform: translateX(-50%) scaleX(1);
+        }
 
         /* =========================================
-           [DEPT: ENGINEERING] LIQUID PANELS & LAYOUT
+           [ARCH: SECTION & LIQUID PANELS] 
            ========================================= */
-        section { position: relative; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 15vh 6vw; border-bottom: 1px solid rgba(255,255,255,0.02); }
-        .container { max-width: 1400px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8vw; z-index: 10; }
-        .container.reverse { flex-direction: row-reverse; }
-        .container.center { flex-direction: column; text-align: center; justify-content: center; }
-        .interactive-stage { flex: 1.2; display: flex; justify-content: center; align-items: center; perspective: 1500px; position: relative; width: 100%; height: 500px; }
+        section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15vh 5vw;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.015);
+            contain: content;
+        }
 
-        /* Liquid Glass Card (CPU Optimized) */
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6vw;
+            z-index: 10;
+        }
+
+        .container.reverse {
+            flex-direction: row-reverse;
+        }
+
+        .container.center {
+            flex-direction: column;
+            text-align: center;
+            justify-content: center;
+        }
+
+        .interactive-stage {
+            flex: 1.2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1500px;
+            position: relative;
+            width: 100%;
+            height: 500px;
+        }
+
         .liquid-panel {
-            position: relative; background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%);
-            border: 1px solid rgba(255,255,255,0.08); padding: 4.5rem 3.5rem; width: 100%; max-width: 650px;
+            position: relative;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 4rem 3.5rem;
+            width: 100%;
+            max-width: 650px;
             border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
-            box-shadow: inset 2px 2px 10px rgba(255,255,255,0.1), inset -2px -2px 15px rgba(0,0,0,0.6), 0 40px 80px -20px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.05);
-            backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%);
-            animation: morph-liquid 15s ease-in-out infinite alternate; overflow: hidden; transform-style: preserve-3d;
+            box-shadow: inset 2px 2px 10px rgba(255, 255, 255, 0.1), inset -2px -2px 15px rgba(0, 0, 0, 0.6), 0 40px 80px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(40px) saturate(200%);
+            -webkit-backdrop-filter: blur(40px) saturate(200%);
+            overflow: hidden;
+            transform-style: preserve-3d;
+            transition: height 0.5s var(--ease-fluid);
+            animation: morph-liquid 15s ease-in-out infinite alternate paused;
+            will-change: transform;
         }
-        /* Specular Highlight driven by JS */
+
+        .is-visible .liquid-panel {
+            animation-play-state: running;
+        }
+
         .liquid-panel::before {
-            content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; z-index: 1;
-            background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.15), transparent 50%);
-            transition: opacity 0.3s;
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            mix-blend-mode: overlay;
+            z-index: 1;
+            background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.15), transparent 50%);
         }
-        .liquid-content { position: relative; z-index: 2; transform: translateZ(40px); text-align: left; }
-        .center .liquid-content { text-align: center; }
+
+        .liquid-content {
+            position: relative;
+            z-index: 2;
+            transform: translateZ(40px);
+            text-align: left;
+            will-change: transform;
+        }
+
+        .center .liquid-content {
+            text-align: center;
+        }
 
         @keyframes morph-liquid {
-            0% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; } 33% { border-radius: 60% 40% 30% 70% / 50% 60% 40% 50%; }
-            66% { border-radius: 50% 70% 40% 60% / 60% 40% 70% 30%; } 100% { border-radius: 70% 30% 50% 50% / 30% 50% 50% 70%; }
+            0% {
+                border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+            }
+
+            33% {
+                border-radius: 60% 40% 30% 70% / 50% 60% 40% 50%;
+            }
+
+            66% {
+                border-radius: 50% 70% 40% 60% / 60% 40% 70% 30%;
+            }
+
+            100% {
+                border-radius: 70% 30% 50% 50% / 30% 50% 50% 70%;
+            }
         }
 
-        h5 { font-size: 0.8rem; letter-spacing: 0.5em; color: var(--accent); text-transform: uppercase; margin-bottom: 1.5rem; font-weight: 700; text-shadow: 0 0 15px var(--accent-glow); }
-        h1 { font-size: clamp(2.5rem, 4vw, 4.5rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 1.5rem; background: linear-gradient(180deg, #fff 0%, #666 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        p { font-size: clamp(1.1rem, 1.2vw, 1.25rem); line-height: 1.8; color: #a1a1a6; font-weight: 400; margin-bottom: 2rem; }
-        .highlight { color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 0 15px rgba(255,255,255,0.4); font-weight: 600; }
+        h5 {
+            font-size: 0.8rem;
+            letter-spacing: 0.5em;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 1.2rem;
+            font-weight: 700;
+            text-shadow: 0 0 15px var(--accent-glow);
+        }
 
-        /* Reveal Logic (Triggered by layout cache) */
-        .reveal { opacity: 0; transform: translateY(60px); transition: all 1.2s var(--ease-expo); will-change: transform, opacity; }
-        .in-view.reveal, .in-view .reveal { opacity: 1; transform: translateY(0); }
-        .delay-1 { transition-delay: 0.1s; } .delay-2 { transition-delay: 0.2s; } .delay-3 { transition-delay: 0.3s; }
+        h1 {
+            font-size: clamp(2rem, 3.5vw, 4rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(180deg, #fff 0%, #666 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.5));
+        }
+
+        p {
+            font-size: clamp(1rem, 1.1vw, 1.2rem);
+            line-height: 1.7;
+            color: #a1a1a6;
+            font-weight: 400;
+            margin-bottom: 1.5rem;
+        }
+
+        .highlight {
+            color: #fff;
+            -webkit-text-fill-color: #fff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+            font-weight: 600;
+        }
+
+        /* Staggered Reveal Logic */
+        .reveal {
+            opacity: 0;
+            transform: translateY(60px);
+            transition: opacity 1s var(--ease-fluid), transform 1s var(--ease-fluid);
+            will-change: transform, opacity;
+        }
+
+        .is-visible .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .delay-1 {
+            transition-delay: 0.1s;
+        }
+
+        .delay-2 {
+            transition-delay: 0.2s;
+        }
 
         /* =========================================
-           [DEPT: INTERACTIVE TOYS]
+           [ARCH: 12 INTERACTIVE TOY MODULES]
            ========================================= */
-        .toy-box { 
-            width: 450px; height: 450px; border-radius: 50px; background: linear-gradient(145deg, #0d0d10, #050506);
-            border: 1px solid rgba(255,255,255,0.04); box-shadow: inset 0 0 30px rgba(0,0,0,0.8), 0 40px 80px rgba(0,0,0,0.9);
-            display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; transform-style: preserve-3d;
+        .toy-box {
+            width: 420px;
+            height: 420px;
+            border-radius: 40px;
+            background: linear-gradient(145deg, #0d0d10, #050506);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8), 0 40px 80px rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+            will-change: transform;
+            touch-action: none;
         }
 
-        /* 1. Pro Underwear 3D */
-        .aura-body { fill: var(--space-gray); stroke: rgba(255,255,255,0.08); stroke-width: 1.5; }
-        .aura-waistband { fill: url(#metal-grad); stroke: rgba(255,255,255,0.15); stroke-width: 1; }
-        .aura-glass { fill: rgba(255,255,255,0.02); filter: blur(2px); mix-blend-mode: screen; }
+        /* 1. 3D Underwear */
+        .aura-body {
+            fill: var(--space-gray);
+            stroke: rgba(255, 255, 255, 0.08);
+            stroke-width: 1.5;
+        }
 
-        /* 2. Neural Link Spine */
-        .spine-container { display: flex; flex-direction: column; gap: 8px; transform: translateZ(50px); }
-        .vertebra { width: 60px; height: 20px; background: #1a1a1c; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 0 10px #000; transition: 0.2s; position: relative; }
-        .vertebra::after { content:''; position:absolute; inset:0; margin:auto; width:8px; height:8px; background:var(--accent); border-radius:50%; opacity:0.1; transition:0.1s; }
-        .vertebra.active::after { opacity:1; box-shadow: 0 0 20px var(--accent); }
+        .aura-waistband {
+            fill: url(#metal-grad);
+            stroke: rgba(255, 255, 255, 0.15);
+            stroke-width: 1;
+        }
 
-        /* 3. Fluid Lubricant Cartridge */
-        .fluid-cartridge { width: 140px; height: 320px; border-radius: 70px; border: 2px solid rgba(255,255,255,0.05); background: #000; position: relative; overflow: hidden; box-shadow: inset 0 0 50px rgba(0,0,0,0.9); }
-        .fluid-level { position: absolute; bottom: 0; width: 100%; height: 30%; background: var(--accent); filter: url(#gooey-bg); transition: background 0.3s; transform-origin: bottom; will-change: transform; }
-        
-        /* 4. Chastity Dome Quantum Evasion */
-        .chastity-arena { width: 100%; height: 100%; background: repeating-linear-gradient(45deg, rgba(255,0,60,0.02) 0px, rgba(255,0,60,0.02) 2px, transparent 2px, transparent 10px); position: relative; }
-        .safe-zone { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 140px; height: 140px; border: 2px dashed #0f0; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #0f0; font-size: 0.8rem; text-align: center; letter-spacing: 0.2em; box-shadow: 0 0 20px rgba(0,255,0,0.1); }
-        #chase-dot { position: absolute; top: 20%; left: 20%; width: 50px; height: 50px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 20px var(--accent), inset 0 0 15px #fff; display: flex; justify-content: center; align-items: center; will-change: transform; }
-        #chase-dot::after { content: ''; width: 16px; height: 16px; background: #fff; border-radius: 50%; }
-        .taunt-msg { position: absolute; top: 30px; width: 100%; text-align: center; color: var(--accent); font-family: monospace; font-size: 0.9rem; letter-spacing: 0.2em; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+        .aura-glass {
+            fill: rgba(255, 255, 255, 0.02);
+            filter: blur(2px);
+            mix-blend-mode: screen;
+        }
 
-        /* 5. G2 Mattress Surface */
-        .mattress-grid { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(12, 1fr); width: 100%; height: 100%; padding: 20px; gap: 4px; }
-        .mattress-cell { background: rgba(255,255,255,0.02); border-radius: 8px; transition: transform 0.4s cubic-bezier(0.1, 0.8, 0.3, 1), background 0.4s; }
-        .mattress-cell.pressed { transform: scale(0.2) translateZ(-50px); background: rgba(255,0,60,0.6); box-shadow: 0 0 20px rgba(255,0,60,0.4); transition: transform 0.05s, background 0.05s; }
+        /* 2. Core Chip */
+        .chip-core {
+            width: 140px;
+            height: 140px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            background: #000;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 30px #000, 0 20px 40px rgba(0, 0, 0, 0.8);
+            transition: transform 0.2s cubic-bezier(0.1, 0.8, 0.3, 1), box-shadow 0.2s;
+            touch-action: none;
+        }
 
+        .chip-core::before {
+            content: 'A1';
+            color: rgba(255, 255, 255, 0.2);
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+        }
+
+        .circuit-line {
+            position: absolute;
+            background: var(--accent);
+            opacity: 0.2;
+            transition: opacity 0.3s;
+        }
+
+        .chip-core.charging {
+            transform: scale(0.9);
+            box-shadow: inset 0 0 50px var(--accent), 0 0 80px var(--accent);
+        }
+
+        .chip-core.charging .circuit-line {
+            opacity: 1;
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        /* 3. Quantum Sync */
+        .sync-node {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+            touch-action: none;
+            will-change: left, top, background;
+            transform: translate(-50%, -50%);
+        }
+
+        .sync-node::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #fff;
+            pointer-events: none;
+        }
+
+        #sync-target {
+            left: 80%;
+            top: 50%;
+            transition: box-shadow 0.3s;
+        }
+
+        #sync-drag {
+            left: 20%;
+            top: 50%;
+        }
+
+        /* 4. Neural Spine */
+        .spine-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transform: translateZ(50px);
+            touch-action: none;
+        }
+
+        .vertebra {
+            width: 60px;
+            height: 18px;
+            background: #1a1a1c;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: 0.2s;
+            position: relative;
+        }
+
+        .vertebra::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0.1;
+            transition: 0.1s;
+        }
+
+        .vertebra.active::after {
+            opacity: 1;
+            box-shadow: 0 0 20px var(--accent);
+        }
+
+        /* 5. Fluid Cartridge */
+        .fluid-cartridge {
+            width: 120px;
+            height: 280px;
+            border-radius: 60px;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            background: #000;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.9);
+            touch-action: none;
+        }
+
+        .fluid-level-wrap {
+            position: absolute;
+            inset: 0;
+            filter: url(#gooey-bg);
+        }
+
+        .fluid-level {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--accent);
+            transform: translate3d(0, 70%, 0);
+            will-change: transform;
+            transition: background 0.2s;
+        }
+
+        /* 6. Analytics Graph */
+        .graph-container {
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            width: 80%;
+            height: 50%;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .bar {
+            flex: 1;
+            background: var(--accent);
+            border-radius: 4px 4px 0 0;
+            transform-origin: bottom;
+            transform: scaleY(0.05);
+            will-change: transform;
+            opacity: 0.8;
+        }
+
+        /* 7. Aroma Synthesis */
+        .aroma-dial {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            touch-action: none;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+        }
+
+        .aroma-knob {
+            position: absolute;
+            top: 10px;
+            width: 14px;
+            height: 14px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #fff;
+            will-change: transform;
+        }
+
+        .aroma-cloud {
+            position: absolute;
+            inset: -50px;
+            background: radial-gradient(circle, var(--aroma-color, rgba(255, 0, 60, 0.2)) 0%, transparent 60%);
+            filter: blur(20px);
+            opacity: 0.5;
+            transition: background 0.2s;
+            pointer-events: none;
+            mix-blend-mode: screen;
+        }
+
+        /* 8. Photonic Cleanse */
+        .bacteria {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #aaff00;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #aaff00;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .uv-laser {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, rgba(150, 0, 255, 0.8) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            mix-blend-mode: screen;
+            will-change: transform, opacity;
+        }
+
+        /* 9. Chastity Dome */
+        .chastity-arena {
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(45deg, rgba(255, 0, 60, 0.02) 0px, rgba(255, 0, 60, 0.02) 2px, transparent 2px, transparent 10px);
+            position: relative;
+            touch-action: none;
+        }
+
+        .safe-zone {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate3d(-50%, -50%, 0);
+            width: 120px;
+            height: 120px;
+            border: 2px dashed #0f0;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #0f0;
+            font-size: 0.7rem;
+            text-align: center;
+            letter-spacing: 0.2em;
+        }
+
+        #chase-dot {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 20px var(--accent), inset 0 0 10px #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            will-change: transform;
+            transition: transform 0.1s cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+
+        #chase-dot::after {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .taunt-msg {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            color: var(--accent);
+            font-family: monospace;
+            font-size: 0.8rem;
+            letter-spacing: 0.2em;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        /* 10. G2 Mattress */
+        .mattress-grid {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            grid-template-rows: repeat(16, 1fr);
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            gap: 3px;
+            touch-action: none;
+        }
+
+        .mattress-cell {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 6px;
+            transition: transform 0.4s cubic-bezier(0.1, 0.8, 0.3, 1), background 0.4s;
+        }
+
+        .mattress-cell.pressed {
+            transform: scale(0.2) translateZ(-40px);
+            background: rgba(255, 0, 60, 0.6);
+            box-shadow: 0 0 15px rgba(255, 0, 60, 0.4);
+            transition: transform 0.05s, background 0.05s;
+        }
+
+        /* =========================================
+           [EPIC FEATURE: BIOMETRIC CONTRACT SIGNATURE]
+           ========================================= */
+        .contract-action {
+            margin-top: 3rem;
+            position: relative;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .btn-sign {
+            display: inline-block;
+            padding: 18px 50px;
+            background: #fff;
+            color: #000;
+            border-radius: 35px;
+            font-weight: 800;
+            font-size: 1.3rem;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
+            transition: transform 0.2s;
+        }
+
+        .signature-pad-container {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            margin-top: 2rem;
+            position: relative;
+            background: #050508;
+            border: 1px dashed rgba(255, 0, 60, 0.5);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9);
+            overflow: hidden;
+        }
+
+        .signature-prompt {
+            color: var(--accent);
+            font-size: 0.8rem;
+            letter-spacing: 0.2em;
+            text-align: center;
+            margin-bottom: 10px;
+            pointer-events: none;
+        }
+
+        #sig-canvas {
+            width: 100%;
+            height: 150px;
+            cursor: crosshair !important;
+            touch-action: none;
+            display: block;
+        }
+
+        .stamp-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(3) rotate(-20deg);
+            transition: transform 0.3s var(--ease-bounce), opacity 0.3s;
+        }
+
+        .stamp-overlay.stamped {
+            opacity: 1;
+            transform: scale(1) rotate(-10deg);
+        }
+
+        .stamp-text {
+            color: #ff003c;
+            border: 6px solid #ff003c;
+            padding: 10px 20px;
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            text-shadow: 0 0 20px rgba(255, 0, 60, 0.8);
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.8), inset 0 0 20px rgba(255, 0, 60, 0.8);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .contract-msg-box {
+            height: 60px;
+            margin-top: 20px;
+        }
+
+        #contract-msg {
+            color: #a1a1a6;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            font-family: monospace;
+            transition: color 0.3s;
+        }
+
+        /* Shake animation applied to body for dramatic effect */
+        @keyframes extreme-shake {
+            0% {
+                transform: translate3d(20px, -20px, 0);
+            }
+
+            20% {
+                transform: translate3d(-20px, 20px, 0);
+            }
+
+            40% {
+                transform: translate3d(15px, -15px, 0);
+            }
+
+            60% {
+                transform: translate3d(-15px, 15px, 0);
+            }
+
+            80% {
+                transform: translate3d(5px, -5px, 0);
+            }
+
+            100% {
+                transform: translate3d(0, 0, 0);
+            }
+        }
+
+        .shake-active {
+            animation: extreme-shake 0.4s var(--ease-bounce);
+        }
+
+        /* God Mode (Cyber-Pleasure Override) */
+        body.god-mode {
+            --accent: #ff00ff;
+            --midnight: #0a0005;
+        }
+
+        body.god-mode #cursor-lens {
+            border-color: #ff00ff;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.4), inset 0 0 15px rgba(255, 0, 255, 0.5);
+        }
+
+        body.god-mode .liquid-panel {
+            background: linear-gradient(135deg, rgba(255, 0, 255, 0.1) 0%, rgba(255, 0, 255, 0.02) 100%);
+            border-color: rgba(255, 0, 255, 0.3);
+            box-shadow: inset 2px 2px 10px rgba(255, 255, 255, 0.1), inset -2px -2px 15px rgba(0, 0, 0, 0.6), 0 40px 80px -20px rgba(255, 0, 255, 0.3), 0 0 0 1px rgba(255, 0, 255, 0.2);
+            animation-duration: 5s;
+        }
+
+        body.god-mode .bg-blob {
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.2;
+                transform: scale(1);
+            }
+
+            100% {
+                opacity: 0.6;
+                transform: scale(1.2);
+            }
+        }
     </style>
 </head>
+
 <body>
 
-    <!-- SVG DEFINITIONS (Filters & Masks) -->
+    <!-- [ARCH: INLINE SVG OPTIMIZATION] -->
     <svg style="display: none;">
         <defs>
-            <!-- Background Gooey -->
-            <filter id="gooey-bg"><feGaussianBlur in="SourceGraphic" stdDeviation="35" result="blur" /><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 60 -30" /></filter>
-            <!-- High Frequency Gooey for the Scrollbar -->
-            <filter id="gooey-scroll"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" /><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 25 -10" /></filter>
-            <!-- Apple Butt Logo Mask -->
-            <mask id="apple-butt"><rect width="100" height="100" fill="white" /><circle cx="85" cy="55" r="16" fill="black" /></mask>
-            <!-- 3D Metal Gradient -->
+            <filter id="gooey-bg">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="35" result="blur" />
+                <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 60 -30" />
+            </filter>
+            <filter id="gooey-scroll">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+                <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" />
+            </filter>
+            <mask id="apple-butt">
+                <rect width="100" height="100" fill="white" />
+                <circle cx="85" cy="55" r="16" fill="black" />
+            </mask>
             <linearGradient id="metal-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#2a2c2f" /><stop offset="50%" stop-color="#0b0c0e" /><stop offset="100%" stop-color="#010102" />
+                <stop offset="0%" stop-color="#2a2c2f" />
+                <stop offset="50%" stop-color="#0b0c0e" />
+                <stop offset="100%" stop-color="#010102" />
             </linearGradient>
         </defs>
     </svg>
 
-    <!-- OPTICAL BACKGROUND & CURSOR -->
-    <div class="bg-fluid-layer"><div class="bg-blob blob-a" id="blob-a"></div><div class="bg-blob blob-b" id="blob-b"></div><div class="bg-blob" id="mouse-blob"></div></div>
+    <!-- OPTICS & PROGRESS -->
+    <div class="bg-fluid-layer">
+        <div class="bg-blob blob-a" id="blob-a"></div>
+        <div class="bg-blob blob-b" id="blob-b"></div>
+        <div class="bg-blob" id="mouse-blob"></div>
+    </div>
+    <div class="cursor-trail" id="trail-1"></div>
+    <div class="cursor-trail" id="trail-2"></div>
+    <div class="cursor-trail" id="trail-3"></div>
+    <div class="cursor-trail" id="trail-4"></div>
     <div id="cursor-lens"></div>
 
-    <!-- GPU LIQUID SCROLL PROGRESS -->
     <div class="liquid-scroll-container">
         <div class="liquid-scroll-gooey">
             <div class="liquid-scroll-fill" id="scroll-fill"></div>
@@ -215,40 +1228,70 @@
         </div>
     </div>
 
-    <!-- GLOBAL NAVIGATION -->
+    <!-- DYNAMIC ISLAND (AURA Control Center) -->
+    <div id="dynamic-island-wrapper">
+        <div id="dynamic-island">
+            <div class="island-idle">
+                <div class="sensor"></div>
+                <div class="wave"><span></span><span></span><span></span></div>
+            </div>
+            <div class="island-content">
+                <div class="island-top-bar">
+                    <div class="island-song-info">
+                        <div class="island-cover"></div>
+                        <div class="island-text">
+                            <h6>Neural Resonance 432Hz</h6>
+                            <p>AURA System Sound</p>
+                        </div>
+                    </div>
+                    <div class="island-waveform">
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                    </div>
+                </div>
+                <input type="text" class="island-search" placeholder="Search commands... (e.g. override, sync)">
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVIGATION -->
     <nav>
         <div class="logo">
-            <svg width="32" height="32" viewBox="0 0 100 100">
-                <path d="M50 30 Q65 10 65 30 Q50 50 50 30" fill="#fff"/>
-                <g mask="url(#apple-butt)"><path d="M50 40 C20 10, 0 40, 20 75 C35 95, 50 95, 50 90 C50 95, 65 95, 80 75 C100 40, 80 10, 50 40" fill="#fff"/></g>
-                <path d="M50 40 Q50 60 50 90" stroke="var(--midnight)" stroke-width="2" fill="none"/>
+            <svg width="24" height="24" viewBox="0 0 100 100">
+                <path d="M50 30 Q65 10 65 30 Q50 50 50 30" fill="#fff" />
+                <g mask="url(#apple-butt)">
+                    <path d="M50 40 C20 10, 0 40, 20 75 C35 95, 50 95, 50 90 C50 95, 65 95, 80 75 C100 40, 80 10, 50 40"
+                        fill="#fff" />
+                </g>
+                <path d="M50 40 Q50 60 50 90" stroke="var(--midnight)" stroke-width="2" fill="none" />
             </svg>
             <span>AURA</span>
         </div>
         <div class="nav-links">
-            <a href="#hero" class="active">矩陣起源</a>
-            <a href="#pro">AURA Pro</a>
-            <a href="#link">Neural 植入</a>
-            <a href="#fluid">液態潤滑匣</a>
-            <a href="#dome">穹頂貞操鎖</a>
-            <a href="#bed">G2 睡眠網格</a>
-            <a href="#checkout" style="background:#fff; color:#000; padding:8px 20px; border-radius:25px; font-weight:800;">授權簽署</a>
+            <a href="#pro">Pro</a><a href="#core">Core</a><a href="#sync">Sync</a>
+            <a href="#link">Link</a><a href="#fluid">Fluid</a><a href="#analytics">Data</a>
+            <a href="#aroma">Aroma</a><a href="#cleanse">Clean</a><a href="#dome">Dome</a>
+            <a href="#bed">Bed</a>
+            <a href="#checkout"
+                style="background:#fff; color:#000; padding:6px 14px; border-radius:20px; font-weight:800;">授權簽署</a>
         </div>
     </nav>
 
-    <!-- =========================================
-         [DEPT: CONTENT] VIRTUAL SCROLL WRAPPER
-         ========================================= -->
+    <!-- VIRTUAL SCROLL WRAPPER -->
     <div id="smooth-wrapper">
 
         <!-- 1. HERO -->
         <section id="hero">
             <div class="container center">
-                <div class="liquid-panel reveal interactive-tilt" style="max-width: 800px;">
+                <div class="liquid-panel reveal" data-tilt style="max-width: 800px;">
                     <div class="liquid-content">
                         <h5>The Cyber-Pleasure Ecosystem</h5>
                         <h1>重新定義你的<br>感官控制權。</h1>
-                        <p>我們不再滿足於改變布料。我們殖民了你的神經系統。<br>從尾椎骨的神經直連，到光學純淨的液態潤滑，再到無法破解的貞操穹頂。<span class="highlight">AURA Ecosystem</span> 是人類感官的最終進化。</p>
+                        <p>我們不再滿足於改變布料。我們殖民了你的神經系統。<br>從尾椎骨神經直連，到液態潤滑與絕對貞操穹頂。<span class="highlight">AURA
+                                Ecosystem</span> 是人類感官的最終進化。</p>
                     </div>
                 </div>
             </div>
@@ -257,17 +1300,21 @@
         <!-- 2. AURA PRO -->
         <section id="pro">
             <div class="container">
-                <div class="liquid-panel reveal delay-1 interactive-tilt">
+                <div class="liquid-panel reveal delay-1" data-tilt>
                     <div class="liquid-content">
                         <h5>01. AURA Pro Base Layer</h5>
                         <h1>完美無縫的<br>實體 3D 解剖。</h1>
-                        <p>生態鏈的基石。移除所有縫線，採用航太級鈦金屬與液態玻璃。你的臀部幾何，將被強制矯正成 Apple 最愛用的 <span class="highlight">G2 連續曲率圓角矩形 (Squircle)</span>。<br><br>拖曳右側模型，感受那毫無破綻的折射深度。</p>
+                        <p>移除縫線，採用航太級鈦金屬與液態玻璃。你的臀部將被強制矯正成 <span class="highlight">色情的形狀</span>。<br>拖曳右側模型，感受那毫無破綻的折射深度。
+                        </p>
                     </div>
                 </div>
                 <div class="interactive-stage reveal delay-2">
-                    <div class="toy-box interactive-tilt" style="background: transparent; border: none; box-shadow: none;">
-                        <svg id="model-3d" viewBox="0 0 200 150" style="position:absolute; inset:0; width:100%; height:100%; filter: drop-shadow(0 40px 50px rgba(0,0,0,0.9)); will-change: transform;">
-                            <path class="aura-body" d="M 20 40 Q 100 60 180 40 Q 190 80 160 130 Q 130 145 100 135 Q 70 145 40 130 Q 10 80 20 40 Z" />
+                    <div class="toy-box" data-tilt data-toy="3d-model"
+                        style="background: transparent; border: none; box-shadow: none;">
+                        <svg id="model-3d" viewBox="0 0 200 150"
+                            style="position:absolute; inset:0; width:100%; height:100%; filter: drop-shadow(0 40px 50px rgba(0,0,0,0.9)); will-change: transform;">
+                            <path class="aura-body"
+                                d="M 20 40 Q 100 60 180 40 Q 190 80 160 130 Q 130 145 100 135 Q 70 145 40 130 Q 10 80 20 40 Z" />
                             <rect class="aura-waistband" x="15" y="20" width="170" height="25" rx="10" />
                             <path class="aura-glass" d="M 20 40 Q 100 50 180 40 Q 185 60 160 80 Q 100 40 40 80 Z" />
                         </svg>
@@ -276,58 +1323,167 @@
             </div>
         </section>
 
-        <!-- 3. AURA LINK -->
-        <section id="link">
+        <!-- 3. AURA CORE -->
+        <section id="core">
             <div class="container reverse">
-                <div class="liquid-panel reveal delay-1 interactive-tilt">
+                <div class="liquid-panel reveal delay-1" data-tilt>
                     <div class="liquid-content">
-                        <h5>02. AURA Neural Link</h5>
-                        <h1>繞過大腦，<br>直達高潮。</h1>
-                        <p>一塊植入尾椎骨的 18 核心仿生晶片。直接攔截脊髓神經訊號，達成 <span class="highlight">0.0001 毫秒</span> 的指令傳輸。伴侶在遠端的每一次滑動，都會化為精準的電流轟炸。<br><br>游標滑過右側脊椎模型，測試神經元突觸傳輸。</p>
+                        <h5>02. The A1 Processor</h5>
+                        <h1>18 兆次算力，<br>支配你的高潮。</h1>
+                        <p>內褲的大腦。A1 晶片具備微秒級神經預判能力。不再依賴肉體直覺，一切皆為精密計算。<br>長按右側晶片以進行<span
+                                class="highlight">超頻充能</span>，體驗衝擊波釋放。</p>
                     </div>
                 </div>
                 <div class="interactive-stage reveal delay-2">
-                    <div class="toy-box interactive-tilt">
-                        <div class="spine-container" id="spine"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 4. AURA FLUID -->
-        <section id="fluid">
-            <div class="container">
-                <div class="liquid-panel reveal delay-1 interactive-tilt">
-                    <div class="liquid-content">
-                        <h5>03. Optically Pure Fluid</h5>
-                        <h1>光學級純淨，<br>自適應黏稠度。</h1>
-                        <p>世界上第一款可藉由演算法改變摩擦係數的液態玻璃潤滑匣。晶片偵測到充血度上升時，會自動改變分子結構，呈現完美的 <span class="highlight">黏稠流動 (Viscous Flow)</span>。<br><br>上下拖曳右側液體，手動超載情慾水位。</p>
-                    </div>
-                </div>
-                <div class="interactive-stage reveal delay-2">
-                    <div class="toy-box interactive-tilt" style="background: transparent; border: none; box-shadow: none;">
-                        <div class="fluid-cartridge" id="fluid-tube">
-                            <div class="fluid-level" id="fluid-fill"></div>
-                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); color: rgba(255,255,255,0.3); font-weight: 800; letter-spacing: 0.2em; pointer-events: none; white-space: nowrap;">DRAG TO AROUSE</div>
+                    <div class="toy-box" data-tilt data-toy="chip">
+                        <div class="chip-core" id="chip-core">
+                            <div class="circuit-line" style="top: 20%; left: -20px; width: 40px; height: 2px;"></div>
+                            <div class="circuit-line" style="bottom: 30%; right: -30px; width: 50px; height: 2px;">
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 5. AURA DOME -->
-        <section id="dome">
-            <div class="container reverse">
-                <div class="liquid-panel reveal delay-1 interactive-tilt">
+        <!-- 4. AURA SYNC -->
+        <section id="sync">
+            <div class="container">
+                <div class="liquid-panel reveal delay-1" data-tilt>
                     <div class="liquid-content">
-                        <h5>04. Absolute Zero Dome</h5>
-                        <h1>量子級閃避，<br>絕對貞操封鎖。</h1>
-                        <p>未經 Face ID 授權，高張力鈦金屬穹頂將全面鎖死，主動切斷海綿體供血。A1 晶片具備 <span class="highlight">量子預判能力</span>。<br><br>試著把右側紅點拖入安全區解鎖？你永遠無法戰勝演算法。</p>
+                        <h5>03. Quantum Entanglement</h5>
+                        <h1>打破距離，<br>量子伴侶糾纏。</h1>
+                        <p>兩件 AURA 設備間可實現無延遲的量子糾纏，同步感受另一半的心跳與顫抖。<br>拖曳右側的靈魂節點，當靠近臨界值時將觸發<span
+                                class="highlight">劇烈的磁吸與光爆</span>。</p>
                     </div>
                 </div>
                 <div class="interactive-stage reveal delay-2">
-                    <div class="toy-box interactive-tilt" id="arena-box">
-                        <div class="chastity-arena">
+                    <div class="toy-box" data-tilt data-toy="sync">
+                        <div class="sync-node" id="sync-target"></div>
+                        <div class="sync-node" id="sync-drag"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. AURA LINK -->
+        <section id="link">
+            <div class="container reverse">
+                <div class="liquid-panel reveal delay-1" data-tilt>
+                    <div class="liquid-content">
+                        <h5>04. Neural Spine Implant</h5>
+                        <h1>繞過大腦，<br>直達脊髓。</h1>
+                        <p>植入尾椎骨的晶片直連脊髓神經，達成 <span class="highlight">0.0001 毫秒</span> 的指令傳輸。<br>游標滑過右側脊椎模型，測試神經元突觸速度。
+                        </p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box" data-tilt data-toy="spine">
+                        <div class="spine-container" id="spine"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. AURA FLUID -->
+        <section id="fluid">
+            <div class="container">
+                <div class="liquid-panel reveal delay-1" data-tilt>
+                    <div class="liquid-content">
+                        <h5>05. Viscous Dynamics</h5>
+                        <h1>光學級純淨，<br>自適應黏稠度。</h1>
+                        <p>世界上首款藉由演算法改變摩擦係數的液態玻璃潤滑匣。偵測到充血度上升時自動變形。<br>上下拖曳右側液體，手動<span
+                                class="highlight">超載你的情慾水位</span>。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box" data-tilt data-toy="fluid"
+                        style="background: transparent; border: none; box-shadow: none;">
+                        <div class="fluid-cartridge" id="fluid-tube">
+                            <div class="fluid-level-wrap">
+                                <div class="fluid-level" id="fluid-fill"></div>
+                            </div>
+                            <div
+                                style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-90deg); color:rgba(255,255,255,0.3); font-weight:800; letter-spacing:0.2em; pointer-events:none; white-space:nowrap;">
+                                DRAG TO AROUSE</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. AURA ANALYTICS -->
+        <section id="analytics">
+            <div class="container reverse">
+                <div class="liquid-panel reveal delay-1" data-tilt>
+                    <div class="liquid-content">
+                        <h5>06. Climax Metrics</h5>
+                        <h1>企業級的<br>高潮數據報表。</h1>
+                        <p>記錄每一次抽插深度、頻率與高潮時長。你的性生活，現在有了專業的儀表板。<br>右側波段將直接反應你<span class="highlight">滑鼠移動的狂暴程度</span>。
+                        </p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box" data-tilt data-toy="graph">
+                        <div class="graph-container" id="graph-container"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. AURA AROMA -->
+        <section id="aroma">
+            <div class="container">
+                <div class="liquid-panel reveal delay-1" data-tilt>
+                    <div class="liquid-content">
+                        <h5>07. Pheromone Synthesis</h5>
+                        <h1>強勢接管<br>邊緣系統。</h1>
+                        <p>分析周圍目標的瞳孔與體溫，即時調配並釋放專屬的催情分子。<br>拖曳右側旋鈕，動態<span class="highlight">改變散發出的粒子顏色</span>。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box" data-tilt data-toy="aroma">
+                        <div class="aroma-cloud" id="aroma-cloud"></div>
+                        <div class="aroma-dial" id="aroma-dial">
+                            <div class="aroma-knob" id="aroma-knob"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. AURA CLEANSE -->
+        <section id="cleanse">
+            <div class="container reverse">
+                <div class="liquid-panel reveal delay-1" data-tilt>
+                    <div class="liquid-content">
+                        <h5>08. Photonic Cleanse</h5>
+                        <h1>光速瓦解<br>所有生物殘留。</h1>
+                        <p>內建深紫外線微型雷射。脫下瞬間自動啟動光子級深層淨化。<br>游標已化身雷射，在右側滑動，<span class="highlight">氣化所有殘留粒子</span>。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box" data-tilt data-toy="cleanse" id="cleanse-box">
+                        <div class="uv-laser" id="uv-laser"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 10. AURA DOME -->
+        <section id="dome">
+            <div class="container">
+                <div class="liquid-panel reveal delay-1" data-tilt>
+                    <div class="liquid-content">
+                        <h5>09. Absolute Zero Dome</h5>
+                        <h1>量子級閃避，<br>絕對貞操封鎖。</h1>
+                        <p>未經 Face ID 授權，鈦金屬穹頂將全面鎖死並切斷供血。<br>試著把右側紅點拖入安全區？<span
+                                class="highlight">演算法具備量子預判</span>，你永遠無法戰勝它。</p>
+                    </div>
+                </div>
+                <div class="interactive-stage reveal delay-2">
+                    <div class="toy-box" data-tilt data-toy="dome">
+                        <div class="chastity-arena" id="arena-box">
                             <div class="taunt-msg" id="taunt-msg">SYSTEM SECURE</div>
                             <div class="safe-zone">FACE ID<br>UNLOCK</div>
                             <div id="chase-dot"></div>
@@ -337,302 +1493,785 @@
             </div>
         </section>
 
-        <!-- 6. AURA BED -->
+        <!-- 11. AURA BED -->
         <section id="bed">
-            <div class="container">
-                <div class="liquid-panel reveal delay-1 interactive-tilt">
+            <div class="container reverse">
+                <div class="liquid-panel reveal delay-1" data-tilt>
                     <div class="liquid-content">
-                        <h5>05. G2 Liquid Mattress</h5>
+                        <h5>10. G2 Liquid Mattress</h5>
                         <h1>捕捉每一次<br>無助的翻身。</h1>
-                        <p>由數百萬個液態金屬微粒構成的網格床墊。它能感知身體幾何，並在懲罰模式啟動時 <span class="highlight">瞬間抽離支撐力</span>，讓你深陷其中無法發力。<br><br>在右側網格上滑動，感受表面張力被破壞的瞬間。</p>
+                        <p>由數百萬液態微粒構成的網格床墊。在懲罰模式啟動時 <span class="highlight">瞬間抽離支撐力</span>。<br>在右側網格滑動，感受表面張力被破壞的瞬間。</p>
                     </div>
                 </div>
                 <div class="interactive-stage reveal delay-2">
-                    <div class="toy-box interactive-tilt">
+                    <div class="toy-box" data-tilt data-toy="mattress">
                         <div class="mattress-grid" id="mattress-grid"></div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 7. CHECKOUT -->
-        <section id="checkout" style="min-height: 85vh;">
+        <!-- 12. CHECKOUT / CONTRACT (EPIC UPGRADE) -->
+        <section id="checkout" style="min-height: 100vh;">
             <div class="container center">
-                <div class="liquid-panel reveal interactive-tilt" style="max-width: 850px;">
+                <div class="liquid-panel reveal" data-tilt
+                    style="max-width: 850px; transition: height 0.4s var(--ease-fluid);" id="contract-panel">
                     <div class="liquid-content" style="text-align: center;">
-                        <svg width="60" height="60" viewBox="0 0 100 100" style="margin-bottom: 2rem; margin-inline:auto;">
-                            <path d="M50 30 Q65 10 65 30 Q50 50 50 30" fill="#fff"/>
-                            <g mask="url(#apple-butt)"><path d="M50 40 C20 10, 0 40, 20 75 C35 95, 50 95, 50 90 C50 95, 65 95, 80 75 C100 40, 80 10, 50 40" fill="#fff"/></g>
+                        <svg width="60" height="60" viewBox="0 0 100 100"
+                            style="margin-bottom: 2rem; margin-inline:auto;">
+                            <path d="M50 30 Q65 10 65 30 Q50 50 50 30" fill="#fff" />
+                            <g mask="url(#apple-butt)">
+                                <path
+                                    d="M50 40 C20 10, 0 40, 20 75 C35 95, 50 95, 50 90 C50 95, 65 95, 80 75 C100 40, 80 10, 50 40"
+                                    fill="#fff" />
+                            </g>
                         </svg>
                         <h5>The 100-Year Contract</h5>
-                        <h1>交出靈魂，<br>NT$ 1,489,900 起。</h1>
-                        <p style="margin-bottom: 3.5rem;">購買即代表同意我們派出武裝醫療團隊至府上，為您進行<span class="highlight">脊椎晶片植入與鈦金屬永久縫合手術</span>。終止合約將導致神經熔毀。</p>
-                        <a href="#" style="display: inline-block; padding: 18px 50px; background: #fff; color: #000; border-radius: 35px; font-weight: 800; font-size: 1.3rem; text-decoration: none; box-shadow: 0 10px 30px rgba(255,255,255,0.2);">無條件投降並簽署</a>
+                        <h1>交出控制權，<br>NT$ 1,489,900 起。</h1>
+
+                        <div class="contract-action">
+                            <a href="#" class="btn-sign" id="btn-sign">無條件投降並簽署</a>
+
+                            <!-- Hidden Biometric Signature Pad -->
+                            <div class="signature-pad-container" id="signature-pad">
+                                <div class="signature-prompt">BIOMETRIC EXTRACTION IN PROGRESS<br>請在下方簽下姓名以提取您的生物 DNA
+                                </div>
+                                <canvas id="sig-canvas"></canvas>
+
+                                <div class="stamp-overlay" id="stamp-overlay">
+                                    <div class="stamp-text">SOUL BOUND</div>
+                                </div>
+                            </div>
+
+                            <div class="contract-msg-box">
+                                <div id="contract-msg">購買即同意武裝醫療團隊為您進行脊椎晶片與鈦金屬永久植入。終止合約將導致神經熔毀。</div>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
             </div>
         </section>
 
-    </div> <!-- End Smooth Wrapper -->
+    </div>
 
     <!-- =========================================
-         [DEPT: LOGIC] ULTRA-PERFORMANCE JS ENGINE
+         [ARCH: ES6+ MODULE ARCHITECTURE]
          ========================================= -->
     <script>
-        // --- 1. CORE ENGINE VARIABLES ---
-        let winH = window.innerHeight, winW = window.innerWidth;
-        let mouseX = winW / 2, mouseY = winH / 2;
-        let cursorX = mouseX, cursorY = mouseY, blobX = mouseX, blobY = mouseY;
-        
-        // Virtual Scroll & Caching
-        let targetScrollY = 0, currentScrollY = 0, maxScroll = 0;
-        let sectionData =[], panelData =[], tubeHeight = 0;
-        
-        // 3D Model Variables
-        let cRotX = -10, cRotY = 0, tRotX = -10, tRotY = 0;
-        let chaseX = 50, chaseY = 50, tChaseX = 50, tChaseY = 50;
+        /**
+         * AURA CyberMatrix Engine
+         * Senior Architect Version - Zero Layout Thrashing, Hardware Accelerated
+         */
+        class CyberMatrixEngine {
+            constructor() {
+                // DOM Cache
+                this.wrapper = document.getElementById('smooth-wrapper');
+                this.sections = Array.from(document.querySelectorAll('section'));
+                this.navLinks = document.querySelectorAll('.nav-links a');
+                this.liquidPanels = document.querySelectorAll('.liquid-panel');
+                this.cursor = document.getElementById('cursor-lens');
+                this.bgBlob = document.getElementById('mouse-blob');
+                this.trails = [1, 2, 3, 4].map(i => document.getElementById(`trail-${i}`));
+                this.scrollFill = document.getElementById('scroll-fill');
+                this.scrollDrop = document.getElementById('scroll-drop');
+                this.interactiveTilts = document.querySelectorAll('[data-tilt]');
 
-        // DOM Elements
-        const scrollWrapper = document.getElementById('smooth-wrapper');
-        const scrollFill = document.getElementById('scroll-fill');
-        const scrollDrop = document.getElementById('scroll-drop');
-        const cursorLens = document.getElementById('cursor-lens');
-        const mouseBlob = document.getElementById('mouse-blob');
-        const bgBlobA = document.getElementById('blob-a');
-        const bgBlobB = document.getElementById('blob-b');
-        const model3D = document.getElementById('model-3d');
-        const sections = document.querySelectorAll('section');
-        const liquidPanels = document.querySelectorAll('.liquid-panel');
+                // State
+                this.vp = { w: window.innerWidth, h: window.innerHeight };
+                this.scroll = { current: 0, target: 0, max: 0 };
+                this.mouse = { x: this.vp.w / 2, y: this.vp.h / 2, cx: this.vp.w / 2, cy: this.vp.h / 2, v: 0 };
+                this.trailPos = this.trails.map(() => ({ x: this.vp.w / 2, y: this.vp.h / 2 }));
+                this.lastMouse = { x: this.vp.w / 2, y: this.vp.h / 2 };
 
-        // --- 2. LAYOUT CACHING (The secret to 120fps) ---
-        function calculateLayout() {
-            winH = window.innerHeight; winW = window.innerWidth;
-            maxScroll = Math.max(0, scrollWrapper.offsetHeight - winH);
-            tubeHeight = document.querySelector('.liquid-scroll-container').offsetHeight - 20; // -20 for padding
+                // Caches for Zero Layout Thrashing
+                this.layoutCache = { sections: [], panels: [], tilts: [] };
 
-            sectionData = Array.from(sections).map(sec => ({
-                el: sec, id: sec.id, top: sec.offsetTop, bottom: sec.offsetTop + sec.offsetHeight
-            }));
+                // Toys
+                this.toys = new ToyRegistry(this);
 
-            panelData = Array.from(liquidPanels).map(panel => ({
-                el: panel, top: panel.getBoundingClientRect().top + currentScrollY, // Absolute top
-                left: panel.getBoundingClientRect().left, height: panel.offsetHeight
-            }));
-        }
-        
-        // Use ResizeObserver for perfect dimension tracking without polling
-        new ResizeObserver(calculateLayout).observe(scrollWrapper);
+                this.init();
+            }
 
-        // --- 3. VIRTUAL SCROLL & INPUT ---
-        window.addEventListener('wheel', e => {
-            e.preventDefault();
-            targetScrollY += e.deltaY * 1.2;
-            targetScrollY = Math.max(0, Math.min(targetScrollY, maxScroll));
-        }, { passive: false });
+            init() {
+                this.bindEvents();
+                this.setupIntersectionObserver();
+                this.updateLayoutCache();
 
-        window.addEventListener('mousemove', e => {
-            mouseX = Math.max(0, Math.min(winW, e.clientX));
-            mouseY = Math.max(0, Math.min(winH, e.clientY));
-            cursorLens.style.opacity = '1';
-        });
+                // FULL PERFORMANCE DESTRUCTIVE MODE: NO DEBOUNCE
+                const ro = new ResizeObserver(() => this.updateLayoutCache());
+                ro.observe(this.wrapper);
 
-        // --- 4. MASTER RENDER LOOP (Compositing Only) ---
-        function render() {
-            // A. Virtual Scroll Lerp
-            let scrollDiff = targetScrollY - currentScrollY;
-            currentScrollY += scrollDiff * 0.08;
-            scrollWrapper.style.transform = `translate3d(0, ${-currentScrollY}px, 0)`;
+                requestAnimationFrame(() => this.render());
+            }
 
-            // B. Liquid Scrollbar Physics (100% GPU, NO Height calculation)
-            let scrollPct = maxScroll > 0 ? currentScrollY / maxScroll : 0;
-            scrollPct = Math.max(0, Math.min(1, scrollPct));
-            
-            // Fill scale
-            scrollFill.style.transform = `scaleY(${scrollPct})`;
-            
-            // Drop translation and dynamic stretch based on velocity
-            let dropY = -(scrollPct * tubeHeight);
-            let velocity = Math.abs(scrollDiff);
-            let stretch = Math.min(2.5, 1 + velocity * 0.003); // Stretch cap at 2.5
-            let squeeze = 1 / stretch; // Maintain visual volume
-            scrollDrop.style.transform = `translate3d(0, ${dropY}px, 0) scale(${squeeze}, ${stretch})`;
+            debounce(func, wait) {
+                let timeout;
+                return (...args) => { clearTimeout(timeout); timeout = setTimeout(() => func.apply(this, args), wait); };
+            }
 
-            // C. Section Visibility (from Cache)
-            let viewTop = currentScrollY, viewBottom = currentScrollY + winH;
-            sectionData.forEach(sec => {
-                if (sec.top < viewBottom - (winH*0.1) && sec.bottom > viewTop) {
-                    sec.el.classList.add('in-view');
-                    document.querySelectorAll('.nav-links a').forEach(link => {
-                        link.classList.remove('active');
-                        if(link.getAttribute('href') === `#${sec.id}`) link.classList.add('active');
+            // [PERF] Cache absolute positions to avoid getBoundingClientRect during render
+            updateLayoutCache() {
+                // Remove transforms globally to get untainted bounding boxes
+                this.wrapper.style.transform = 'translate3d(0, 0, 0)';
+                this.interactiveTilts.forEach(t => t.style.transform = 'none');
+
+                this.vp.w = window.innerWidth; this.vp.h = window.innerHeight;
+                this.scroll.max = Math.max(0, this.wrapper.offsetHeight - this.vp.h);
+
+                this.layoutCache.sections = this.sections.map(s => ({ el: s, id: s.id, top: s.offsetTop, bottom: s.offsetTop + s.offsetHeight }));
+                this.layoutCache.panels = Array.from(this.liquidPanels).map(p => {
+                    const rect = p.getBoundingClientRect();
+                    return { el: p, top: rect.top, left: rect.left, w: rect.width, h: rect.height };
+                });
+                this.layoutCache.tilts = Array.from(this.interactiveTilts).map(t => {
+                    const rect = t.getBoundingClientRect();
+                    return { el: t, content: t.querySelector('.liquid-content'), top: rect.top, left: rect.left, w: rect.width, h: rect.height, cx: 0, cy: 0, tx: 0, ty: 0 };
+                });
+
+                // Init Toys layout
+                this.toys.updateCache(0);
+
+                // Immediately restore the scroll wrapper to current scroll position to avoid flash
+                this.wrapper.style.transform = `translate3d(0, ${-this.scroll.current}px, 0)`;
+            }
+
+            bindEvents() {
+                // Virtual Scroll
+                window.addEventListener('wheel', e => {
+                    e.preventDefault();
+                    this.scroll.target = Math.max(0, Math.min(this.scroll.target + e.deltaY * 1.2, this.scroll.max));
+                }, { passive: false });
+
+                // Pointer tracking
+                window.addEventListener('pointermove', e => {
+                    this.lastMouse.x = this.mouse.x; this.lastMouse.y = this.mouse.y;
+                    this.mouse.x = Math.max(0, Math.min(this.vp.w, e.clientX));
+                    this.mouse.y = Math.max(0, Math.min(this.vp.h, e.clientY));
+                    this.mouse.v = Math.abs(this.mouse.x - this.lastMouse.x) + Math.abs(this.mouse.y - this.lastMouse.y);
+                });
+
+                // Hover States
+                document.querySelectorAll('a, [data-toy], canvas, .btn-sign').forEach(el => {
+                    el.addEventListener('pointerenter', () => this.cursor.classList.add('active'));
+                    el.addEventListener('pointerleave', () => this.cursor.classList.remove('active'));
+                });
+
+                // Dynamic Island Logic
+                const island = document.getElementById('dynamic-island');
+                const islandSearch = document.querySelector('.island-search');
+                island.addEventListener('pointerenter', () => this.cursor.classList.add('active')); // Provide visual feedback
+                island.addEventListener('pointerleave', () => this.cursor.classList.remove('active'));
+
+                island.addEventListener('click', (e) => {
+                    if (e.target !== islandSearch) {
+                        island.classList.toggle('expanded');
+                        if (island.classList.contains('expanded')) islandSearch.focus();
+                    }
+                });
+
+                islandSearch.addEventListener('focus', () => island.classList.add('expanded'));
+
+                islandSearch.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && islandSearch.value.trim()) {
+                        let query = islandSearch.value.trim();
+                        if (query.toLowerCase() === 'god') {
+                            const btn = document.getElementById('btn-sign');
+                            if (btn) btn.click();
+                        } else {
+                            window.open('https://www.google.com/search?q=' + encodeURIComponent("AURA " + query), '_blank');
+                        }
+                        islandSearch.value = '';
+                        island.classList.remove('expanded');
+                    }
+                });
+
+                window.addEventListener('click', (e) => {
+                    if (!island.contains(e.target)) {
+                        island.classList.remove('expanded');
+                    }
+                });
+
+                // Nav Links
+                this.navLinks.forEach(a => {
+                    a.addEventListener('click', e => {
+                        e.preventDefault();
+                        const id = a.getAttribute('href').replace('#', '');
+                        const target = this.layoutCache.sections.find(s => s.id === id);
+                        if (target) this.scroll.target = Math.max(0, Math.min(target.top, this.scroll.max));
                     });
-                }
-            });
+                });
 
-            // D. Liquid Panel Specular tracking (from Cache)
-            panelData.forEach(p => {
-                let screenY = p.top - currentScrollY;
-                if (screenY < winH && screenY + p.height > 0) {
-                    p.el.style.setProperty('--mx', `${mouseX - p.left}px`);
-                    p.el.style.setProperty('--my', `${mouseY - screenY}px`);
-                }
-            });
-
-            // E. Cursor & Background Smoothness + Scroll Inertia
-            cursorX += (mouseX - cursorX) * 0.25; cursorY += (mouseY - cursorY) * 0.25;
-            cursorLens.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0) translate(-50%, -50%)`;
-            
-            blobX += (mouseX - blobX) * 0.04; 
-            // Add scroll velocity to blob Y for vertical inertia feel
-            blobY += (mouseY - blobY) * 0.04 + (scrollDiff * 0.05);
-            mouseBlob.style.transform = `translate3d(${blobX}px, ${blobY}px, 0)`;
-            
-            // Parallax the background blobs slightly on scroll
-            bgBlobA.style.transform = `translate3d(0, ${-currentScrollY * 0.1}px, 0)`;
-            bgBlobB.style.transform = `translate3d(0, ${-currentScrollY * 0.05}px, 0)`;
-
-            // F. 3D Model Lerp
-            cRotX += (tRotX - cRotX) * 0.08; cRotY += (tRotY - cRotY) * 0.08;
-            if(model3D) model3D.style.transform = `translateZ(60px) rotateX(${cRotX}deg) rotateY(${cRotY}deg)`;
-
-            // G. Chastity Dot Lerp (Quantum evasion logic updates target)
-            chaseX += (tChaseX - chaseX) * 0.15; chaseY += (tChaseY - chaseY) * 0.15;
-            const dot = document.getElementById('chase-dot');
-            if(dot) dot.style.transform = `translate3d(${chaseX}px, ${chaseY}px, 0)`;
-
-            requestAnimationFrame(render);
-        }
-        requestAnimationFrame(render);
-
-        // --- 5. UI INTERACTIONS ---
-        
-        // Nav Links hijack for virtual scroll
-        document.querySelectorAll('.nav-links a').forEach(anchor => {
-            anchor.addEventListener('click', function(e) {
-                e.preventDefault();
-                const targetId = this.getAttribute('href').replace('#', '');
-                const targetSec = sectionData.find(s => s.id === targetId);
-                if (targetSec) {
-                    targetScrollY = Math.max(0, Math.min(targetSec.top, maxScroll));
-                }
-            });
-        });
-
-        // Global Tilt Panels
-        document.querySelectorAll('.interactive-tilt').forEach(el => {
-            let pTx = 0, pTy = 0, pCx = 0, pCy = 0;
-            el.addEventListener('mousemove', e => {
-                const rect = el.getBoundingClientRect();
-                const x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
-                const y = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
-                pTx = y * -6; pTy = x * 6;
-            });
-            el.addEventListener('mouseleave', () => { pTx = 0; pTy = 0; });
-            function rt() {
-                pCx += (pTx - pCx) * 0.1; pCy += (pTy - pCy) * 0.1;
-                el.style.transform = `perspective(1200px) rotateX(${pCx}deg) rotateY(${pCy}deg) scale3d(1.01, 1.01, 1.01)`;
-                requestAnimationFrame(rt);
+                // Interactive Tilt Dragging (Liquid Glass Panels)
+                this.interactiveTilts.forEach(t => {
+                    let cacheRef = null;
+                    t.addEventListener('pointerdown', e => {
+                        // ignore if clicking an inner interactive toy or link directly
+                        if (e.target.closest('[data-toy], a, .btn-sign, .island-search')) return;
+                        cacheRef = this.layoutCache.tilts.find(item => item.el === t);
+                        if (cacheRef) {
+                            cacheRef.isDragging = true;
+                            // Initialize drag properties if not exist
+                            if (cacheRef.dragX === undefined) { cacheRef.dragX = 0; cacheRef.dragY = 0; }
+                            cacheRef.dragStartX = e.clientX - cacheRef.dragX;
+                            cacheRef.dragStartY = e.clientY - cacheRef.dragY;
+                            t.setPointerCapture(e.pointerId);
+                            t.style.cursor = 'grabbing';
+                        }
+                    });
+                    t.addEventListener('pointermove', e => {
+                        if (cacheRef && cacheRef.isDragging) {
+                            cacheRef.dragX = e.clientX - cacheRef.dragStartX;
+                            cacheRef.dragY = e.clientY - cacheRef.dragStartY;
+                        }
+                    });
+                    const releaseDrag = () => {
+                        if (cacheRef) {
+                            cacheRef.isDragging = false;
+                            cacheRef.el.style.cursor = '';
+                            cacheRef = null;
+                        }
+                    };
+                    t.addEventListener('pointerup', releaseDrag);
+                    t.addEventListener('pointercancel', releaseDrag);
+                });
             }
-            rt();
-        });
 
-        // Specific 3D Model Driver
-        const stage3D = document.querySelector('#pro .toy-box');
-        if(stage3D) {
-            stage3D.addEventListener('mousemove', e => {
-                const rect = stage3D.getBoundingClientRect();
-                tRotX = -10 + (Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1)) * -35);
-                tRotY = (Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1)) * 50);
-            });
-            stage3D.addEventListener('mouseleave', () => { tRotX = -10; tRotY = 0; });
+            // [PERF] Use IntersectionObserver to toggle CSS animations (is-visible class)
+            setupIntersectionObserver() {
+                const observer = new IntersectionObserver(entries => {
+                    entries.forEach(e => {
+                        if (e.isIntersecting) {
+                            e.target.classList.add('is-visible');
+                            this.navLinks.forEach(link => {
+                                link.classList.remove('active');
+                                if (link.getAttribute('href') === `#${e.target.id}`) link.classList.add('active');
+                            });
+                        }
+                    });
+                }, { threshold: 0.2 });
+                this.sections.forEach(s => observer.observe(s));
+            }
+
+            //[PERF] The Master Rendering Loop
+            render() {
+                // 1. Scroll Lerp & Wrapper Transform (Smoother momentum)
+                const scrollDiff = this.scroll.target - this.scroll.current;
+                this.scroll.current += scrollDiff * 0.12;
+                this.wrapper.style.transform = `translate3d(0, ${-this.scroll.current}px, 0)`;
+
+                // 2. GPU Liquid Scrollbar (The "滴管" Fix with Spring scaling)
+                const scrollPct = this.scroll.max > 0 ? Math.max(0, Math.min(1, this.scroll.current / this.scroll.max)) : 0;
+                const yOffset = 100 - (scrollPct * 100);
+                this.scrollFill.style.transform = `translate3d(0, ${yOffset}%, 0)`;
+                // Non-linear spring stretch based on velocity
+                const stretch = Math.min(2.5, 1 + Math.abs(scrollDiff) * 0.005);
+                this.scrollDrop.style.transform = `translate3d(0, ${yOffset}%, 0) scale(${1 / stretch}, ${stretch})`;
+
+                // 3. Cursor & Bg Blob Lerp
+                this.mouse.cx += (this.mouse.x - this.mouse.cx) * 0.4;
+                this.mouse.cy += (this.mouse.y - this.mouse.cy) * 0.4;
+                this.cursor.style.transform = `translate3d(${this.mouse.cx}px, ${this.mouse.cy}px, 0) translate(-50%, -50%)`;
+                this.bgBlob.style.transform = `translate3d(${this.mouse.cx}px, ${this.mouse.cy + scrollDiff * 0.05}px, 0)`;
+
+                // Liquid comet trails
+                let prevX = this.mouse.cx, prevY = this.mouse.cy;
+                this.trails.forEach((t, i) => {
+                    this.trailPos[i].x += (prevX - this.trailPos[i].x) * (0.4 - i * 0.08); // faster follow
+                    this.trailPos[i].y += (prevY - this.trailPos[i].y) * (0.4 - i * 0.08);
+                    let scale = Math.max(0, 1 - (i * 0.25));
+                    t.style.transform = `translate3d(${this.trailPos[i].x}px, ${this.trailPos[i].y}px, 0) translate(-50%, -50%) scale(${scale})`;
+                    prevX = this.trailPos[i].x; prevY = this.trailPos[i].y;
+                });
+
+                // 4. Update elements based on Layout Cache
+                this.layoutCache.panels.forEach(p => {
+                    const screenY = p.top - this.scroll.current;
+                    if (screenY < this.vp.h && screenY + p.h > 0) {
+                        p.el.style.setProperty('--mx', `${this.mouse.x - p.left}px`);
+                        p.el.style.setProperty('--my', `${this.mouse.y - screenY}px`);
+                    }
+                });
+
+                // 5. Global 3D Tilt Lerp + Parallax Inner Content + Draggable Physics
+                this.layoutCache.tilts.forEach(t => {
+                    if (t.isDragging === undefined) {
+                        t.dragX = 0; t.dragY = 0; t.isDragging = false;
+                        t.vx = 0; t.vy = 0;
+                    }
+                    if (!t.isDragging) {
+                        // Elastic Spring Physics (Liquid Bounce)
+                        t.vx += (0 - t.dragX) * 0.06;
+                        t.vy += (0 - t.dragY) * 0.06;
+                        t.vx *= 0.8;
+                        t.vy *= 0.8;
+
+                        if (Math.abs(t.vx) < 0.1 && Math.abs(t.dragX) < 0.1) { t.dragX = 0; t.vx = 0; } else { t.dragX += t.vx; }
+                        if (Math.abs(t.vy) < 0.1 && Math.abs(t.dragY) < 0.1) { t.dragY = 0; t.vy = 0; } else { t.dragY += t.vy; }
+                    } else {
+                        t.vx = 0; t.vy = 0;
+                    }
+
+                    const screenY = t.top - this.scroll.current;
+                    const aX = t.left + t.dragX, aY = screenY + t.dragY;
+
+                    if (aY < this.vp.h && aY + t.h > 0) {
+                        // Use updated bounding box based on drag offset
+                        if (this.mouse.x >= aX && this.mouse.x <= aX + t.w && this.mouse.y >= aY && this.mouse.y <= aY + t.h) {
+                            t.ty = (Math.max(-1, Math.min(1, ((this.mouse.y - aY) / t.h) * 2 - 1))) * -6;
+                            t.tx = (Math.max(-1, Math.min(1, ((this.mouse.x - aX) / t.w) * 2 - 1))) * 6;
+                        } else { t.tx = 0; t.ty = 0; }
+                        t.cx += (t.tx - t.cx) * 0.1; t.cy += (t.ty - t.cy) * 0.1;
+
+                        let s = t.isDragging ? 1.05 : 1.01;
+                        t.el.style.transform = `perspective(1200px) translate3d(${t.dragX}px, ${t.dragY}px, 0) rotateX(${t.cy}deg) rotateY(${t.cx}deg) scale3d(${s}, ${s}, ${s})`;
+
+                        // Content Parallax (Moves opposite to tilt)
+                        if (t.content) {
+                            t.content.style.transform = `translateZ(40px) translate3d(${t.cx * -0.5}px, ${t.cy * 0.5}px, 0)`;
+                        }
+                    }
+                });
+
+                // 6. Execute active toys
+                this.toys.render(this.mouse, this.scroll.current);
+
+                requestAnimationFrame(() => this.render());
+            }
         }
 
-        // Hover States
-        document.querySelectorAll('a, .toy-box').forEach(el => {
-            el.addEventListener('mouseenter', () => cursorLens.classList.add('active'));
-            el.addEventListener('mouseleave', () => cursorLens.classList.remove('active'));
-        });
+        /**
+         * ToyRegistry - Manages all interactive components cleanly
+         */
+        class ToyRegistry {
+            constructor(engine) {
+                this.engine = engine;
+                this.cache = {};
+                this.init3DModel(); this.initChip(); this.initSync(); this.initSpine();
+                this.initFluid(); this.initAnalytics(); this.initAroma(); this.initCleanse();
+                this.initDome(); this.initMattress(); this.initContract();
+            }
 
-        // --- 6. TOY IMPLEMENTATIONS ---
+            updateCache(scrollY) {
+                ['model', 'sync', 'fluid', 'aroma', 'cleanse', 'dome', 'contract'].forEach(key => {
+                    if (this.cache[key] && this.cache[key].el) {
+                        const originalTransform = this.cache[key].el.style.transform;
+                        this.cache[key].el.style.transform = 'none';
 
-        // Toy A: Spine
-        const spine = document.getElementById('spine');
-        for(let i=0; i<12; i++) {
-            const v = document.createElement('div'); v.className = 'vertebra'; spine.appendChild(v);
-        }
-        spine.addEventListener('mousemove', e => {
-            const rect = spine.getBoundingClientRect();
-            const idx = Math.floor(Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)) * 12);
-            document.querySelectorAll('.vertebra').forEach((v, i) => {
-                if(i === idx) v.classList.add('active'); else setTimeout(() => v.classList.remove('active'), 250);
-            });
-        });
+                        const rect = this.cache[key].el.getBoundingClientRect();
+                        this.cache[key].top = rect.top + scrollY;
+                        this.cache[key].left = rect.left;
+                        this.cache[key].w = rect.width;
+                        this.cache[key].h = rect.height;
 
-        // Toy B: Fluid Cartridge
-        const fluidTube = document.getElementById('fluid-tube');
-        const fluidFill = document.getElementById('fluid-fill');
-        let isDraggingFluid = false;
-        fluidTube.addEventListener('mousedown', () => isDraggingFluid = true);
-        window.addEventListener('mouseup', () => isDraggingFluid = false);
-        fluidTube.addEventListener('mousemove', e => {
-            if(!isDraggingFluid) return;
-            const rect = fluidTube.getBoundingClientRect();
-            let pct = 100 - (((e.clientY - rect.top) / rect.height) * 100);
-            pct = Math.max(10, Math.min(100, pct));
-            // We use height here because it's a localized, isolated toy interaction, not the main scroll. 
-            // ScaleY would warp the gooey border. It's performant enough for a small component.
-            fluidFill.style.transform = `scaleY(${pct / 30})`; // Base is 30% height
-            const r = 255, g = Math.max(0, 100 - pct), b = Math.max(60, 150 - pct);
-            document.documentElement.style.setProperty('--fluid-color', `rgb(${r}, ${g}, ${b})`);
-        });
+                        this.cache[key].el.style.transform = originalTransform;
+                    }
+                });
+            }
 
-        // Toy C: Quantum Chastity Evasion
-        const arenaBox = document.getElementById('arena-box');
-        const tauntMsg = document.getElementById('taunt-msg');
-        const taunts =["BIOMETRIC DENIED", "TOO SLOW.", "LOCK ENGAGED", "QUANTUM JUMP", "SUBMIT."];
-        
-        arenaBox.addEventListener('mousemove', e => {
-            const rect = arenaBox.getBoundingClientRect();
-            // Local mouse coordinates
-            const lX = e.clientX - rect.left;
-            const lY = e.clientY - rect.top;
-            
-            // Dot center (width is 50, so +25)
-            const dCX = chaseX + 25;
-            const dCY = chaseY + 25;
-            
-            const dist = Math.hypot(lX - dCX, lY - dCY);
-            if(dist < 130) {
-                const angle = Math.atan2(dCY - lY, dCX - lX);
-                // Push target away
-                tChaseX = chaseX + Math.cos(angle) * 150;
-                tChaseY = chaseY + Math.sin(angle) * 150;
-                
-                // Quantum Teleport if pushed against walls
-                if (tChaseX < 0 || tChaseX > rect.width - 50 || tChaseY < 0 || tChaseY > rect.height - 50) {
-                    tChaseX = Math.random() * (rect.width - 100) + 25;
-                    tChaseY = Math.random() * (rect.height - 100) + 25;
-                    
-                    // Taunt
-                    tauntMsg.innerText = taunts[Math.floor(Math.random() * taunts.length)];
-                    tauntMsg.style.opacity = '1';
-                    setTimeout(() => tauntMsg.style.opacity = '0', 800);
+            render(mouse, scrollY) {
+                // 3D Model
+                const m = this.cache.model;
+                if (m && m.el) {
+                    const sY = m.top - scrollY;
+                    if (mouse.x >= m.left && mouse.x <= m.left + m.w && mouse.y >= sY && mouse.y <= sY + m.h) {
+                        m.ty = -10 + ((((mouse.y - sY) / m.h) * 2 - 1) * -35);
+                        m.tx = ((((mouse.x - m.left) / m.w) * 2 - 1) * 50);
+                    } else { m.tx = 0; m.ty = -10; }
+                    m.cx += (m.tx - m.cx) * 0.08; m.cy += (m.ty - m.cy) * 0.08;
+                    m.svg.style.transform = `translateZ(60px) rotateX(${m.cy}deg) rotateY(${m.cx}deg)`;
+                }
+
+                // Aroma
+                const a = this.cache.aroma;
+                if (a && a.knob) {
+                    a.angle += (a.targetAngle - a.angle) * 0.1;
+                    a.knob.style.transform = `rotate(${a.angle}deg) translateY(-80px)`;
+                }
+
+                // Cleanse Laser
+                const c = this.cache.cleanse;
+                if (c && c.el) {
+                    const sY = c.top - scrollY;
+                    if (mouse.x >= c.left && mouse.x <= c.left + c.w && mouse.y >= sY && mouse.y <= sY + c.h) {
+                        c.laser.style.opacity = '1';
+                        c.laser.style.transform = `translate3d(${mouse.x - c.left - 20}px, ${mouse.y - sY - 20}px, 0)`;
+                        c.bacs.forEach(b => {
+                            if (b.el.style.opacity === '0') return;
+                            if (Math.hypot((mouse.x - c.left) - (b.x + 6), (mouse.y - sY) - (b.y + 6)) < 50) {
+                                b.el.style.transform = 'scale(0) rotate(180deg)'; b.el.style.opacity = '0';
+                                setTimeout(() => { b.el.style.transform = 'scale(1) rotate(0)'; b.el.style.opacity = '1'; }, 2000);
+                            }
+                        });
+                    } else { c.laser.style.opacity = '0'; }
+                }
+
+                // Dome Evasion
+                const d = this.cache.dome;
+                if (d && d.el) {
+                    const sY = d.top - scrollY;
+                    if (sY < this.engine.vp.h && sY + d.h > 0) {
+                        const lX = mouse.x - d.left, lY = mouse.y - sY;
+                        const dist = Math.hypot(lX - d.cx, lY - d.cy);
+                        if (dist < 100) {
+                            const angle = Math.atan2(d.cy - lY, d.cx - lX);
+                            d.tcx = d.cx + Math.cos(angle) * 120;
+                            d.tcy = d.cy + Math.sin(angle) * 120;
+
+                            if (d.tcx < 20 || d.tcx > d.w - 60 || d.tcy < 20 || d.tcy > d.h - 60) {
+                                d.tcx = Math.random() * (d.w - 100) + 30; d.tcy = Math.random() * (d.h - 100) + 30;
+                                d.msg.style.opacity = '1'; setTimeout(() => d.msg.style.opacity = '0', 800);
+                            }
+                        }
+                        d.cx += (d.tcx - d.cx) * 0.15; d.cy += (d.tcy - d.cy) * 0.15;
+                        d.dot.style.transform = `translate3d(${d.cx}px, ${d.cy}px, 0) translate(-50%, -50%)`;
+                    }
+                }
+
+                // Analytics - Fluid Equalizer Drawing and Shockwave Math
+                if (this.cache.graphBars && this.cache.graph) {
+                    const bars = this.cache.graphBars;
+                    const vals = this.cache.graph.values;
+                    let newVals = [...vals];
+
+                    for (let i = 0; i < 60; i++) {
+                        let left = i > 0 ? vals[i - 1] : vals[i];
+                        let right = i < 59 ? vals[i + 1] : vals[i];
+                        // Wave propagation logic
+                        newVals[i] = (vals[i] * 0.8) + (left * 0.08) + (right * 0.08);
+
+                        // Add base noise from global mouse velocity
+                        let v = Math.min(0.2, mouse.v * 0.005);
+                        newVals[i] = Math.max(0.05, newVals[i], v * Math.random());
+
+                        vals[i] = newVals[i]; // Store back
+
+                        let displayVal = Math.min(3.0, vals[i]);
+                        bars[i].style.transform = `scaleY(${displayVal})`;
+                        bars[i].style.background = `rgb(255, ${Math.max(0, 100 - displayVal * 150)}, ${Math.max(60, 100 - displayVal * 100)})`;
+                    }
                 }
             }
-        });
 
-        // Toy D: Mattress Grid
-        const mattress = document.getElementById('mattress-grid');
-        for(let i=0; i<144; i++) {
-            const cell = document.createElement('div');
-            cell.className = 'mattress-cell';
-            cell.addEventListener('mouseenter', () => {
-                cell.classList.add('pressed');
-                setTimeout(() => cell.classList.remove('pressed'), 600);
-            });
-            mattress.appendChild(cell);
+            init3DModel() {
+                const el = document.querySelector('[data-toy="3d-model"]');
+                if (el) this.cache.model = { el, svg: el.querySelector('svg'), cx: 0, cy: -10, tx: 0, ty: -10 };
+            }
+
+            initChip() {
+                const chip = document.getElementById('chip-core');
+                if (!chip) return;
+                chip.addEventListener('pointerdown', (e) => { chip.setPointerCapture(e.pointerId); chip.classList.add('charging'); });
+                chip.addEventListener('pointerup', () => chip.classList.remove('charging'));
+                chip.addEventListener('pointercancel', () => chip.classList.remove('charging'));
+            }
+
+            initSync() {
+                const box = document.querySelector('[data-toy="sync"]');
+                const drag = document.getElementById('sync-drag'), target = document.getElementById('sync-target');
+                if (!box || !drag) return;
+
+                let isDragging = false;
+                this.cache.sync = { el: box };
+
+                drag.addEventListener('pointerdown', (e) => {
+                    isDragging = true; drag.setPointerCapture(e.pointerId);
+                });
+                drag.addEventListener('pointermove', (e) => {
+                    if (!isDragging) return;
+                    const c = this.cache.sync;
+                    const sY = c.top - this.engine.scroll.current;
+                    let x = e.clientX - c.left, y = e.clientY - sY;
+
+                    drag.style.left = `${x}px`;
+                    drag.style.top = `${y}px`;
+
+                    const tx = target.offsetLeft, ty = target.offsetTop;
+                    // Quantum Collision check
+                    if (Math.hypot(x - tx, y - ty) < 40) {
+                        drag.style.left = `${tx}px`;
+                        drag.style.top = `${ty}px`;
+
+                        target.style.boxShadow = '0 0 100px var(--accent), inset 0 0 50px #fff';
+                        target.style.background = 'var(--accent)';
+                        document.body.classList.add('shake-active'); // Dramatic shake
+                        setTimeout(() => document.body.classList.remove('shake-active'), 200);
+
+                        isDragging = false;
+                        setTimeout(() => {
+                            target.style.boxShadow = '0 10px 20px rgba(0, 0, 0, 0.5)';
+                            target.style.background = 'rgba(0, 0, 0, 0.5)';
+                            drag.style.left = `20%`;
+                            drag.style.top = `50%`;
+                        }, 800);
+                    }
+                });
+                const reset = () => { if (isDragging) { isDragging = false; drag.style.left = `20%`; drag.style.top = `50%`; } };
+                drag.addEventListener('pointerup', reset);
+                drag.addEventListener('pointercancel', reset);
+            }
+
+            initSpine() {
+                const spine = document.getElementById('spine');
+                if (!spine) return;
+                for (let i = 0; i < 10; i++) { const v = document.createElement('div'); v.className = 'vertebra'; spine.appendChild(v); }
+                spine.addEventListener('pointermove', e => {
+                    const rect = spine.getBoundingClientRect();
+                    const idx = Math.floor(Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)) * 10);
+                    document.querySelectorAll('.vertebra').forEach((v, i) => {
+                        if (i === idx) v.classList.add('active'); else setTimeout(() => v.classList.remove('active'), 250);
+                    });
+                });
+            }
+
+            initFluid() {
+                const tube = document.getElementById('fluid-tube'), fill = document.getElementById('fluid-fill');
+                if (!tube) return;
+
+                let isDragging = false;
+                this.cache.fluid = { el: tube };
+
+                const updateFluid = (e) => {
+                    const c = this.cache.fluid;
+                    const sY = c.top - this.engine.scroll.current;
+                    let pct = Math.max(10, Math.min(100, 100 - (((e.clientY - sY) / c.h) * 100)));
+                    fill.style.transform = `translate3d(0, ${100 - pct}%, 0)`;
+                    const r = 255, g = Math.max(0, 100 - pct), b = Math.max(60, 150 - pct);
+                    document.documentElement.style.setProperty('--accent', `rgb(${r}, ${g}, ${b})`);
+                };
+
+                tube.addEventListener('pointerdown', (e) => {
+                    isDragging = true; tube.setPointerCapture(e.pointerId); updateFluid(e);
+                });
+                tube.addEventListener('pointermove', (e) => { if (isDragging) updateFluid(e); });
+                tube.addEventListener('pointerup', () => isDragging = false);
+            }
+
+            initAnalytics() {
+                const container = document.getElementById('graph-container');
+                if (!container) return;
+
+                this.cache.graph = { el: container, values: Array(60).fill(0.05) };
+
+                this.cache.graphBars = Array.from({ length: 60 }).map((_, i) => {
+                    const b = document.createElement('div');
+                    b.className = 'bar';
+                    b.addEventListener('pointerenter', () => {
+                        this.cache.graph.values[i] = 1.8; // Peak intensity on manual draw
+                    });
+                    container.appendChild(b);
+                    return b;
+                });
+
+                container.addEventListener('click', () => {
+                    // Massive climax shockwave across all data points
+                    this.cache.graph.values = this.cache.graph.values.map(() => 2.0 + Math.random() * 1.5);
+                    container.style.boxShadow = '0 0 50px var(--accent)';
+                    setTimeout(() => container.style.boxShadow = '', 200);
+                    document.body.classList.add('shake-active');
+                    setTimeout(() => document.body.classList.remove('shake-active'), 300);
+                });
+            }
+
+            initAroma() {
+                const dial = document.getElementById('aroma-dial');
+                const knob = document.getElementById('aroma-knob');
+                const cloud = document.getElementById('aroma-cloud');
+                if (!dial) return;
+
+                this.cache.aroma = { el: dial, knob, cloud, angle: 0, targetAngle: 0 };
+                let isDragging = false;
+
+                dial.addEventListener('pointerdown', (e) => {
+                    isDragging = true; dial.setPointerCapture(e.pointerId);
+                });
+
+                dial.addEventListener('pointermove', (e) => {
+                    if (!isDragging) return;
+                    const c = this.cache.aroma;
+                    const sY = c.top - this.engine.scroll.current;
+                    const cx = c.left + c.w / 2, cy = sY + c.h / 2;
+                    c.targetAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
+
+                    const hue = (c.targetAngle + 360) % 360;
+                    cloud.style.setProperty('--aroma-color', `hsla(${hue}, 100%, 50%, 0.3)`);
+                    cloud.style.opacity = '0.8';
+                });
+
+                dial.addEventListener('pointerup', () => { isDragging = false; cloud.style.opacity = '0.5'; });
+            }
+
+            initCleanse() {
+                const box = document.getElementById('cleanse-box');
+                const laser = document.getElementById('uv-laser');
+                if (!box) return;
+
+                this.cache.cleanse = { el: box, laser, bacs: [] };
+                for (let i = 0; i < 150; i++) {
+                    const b = document.createElement('div');
+                    b.className = 'bacteria';
+                    const posX = Math.random() * 80 + 10;
+                    const posY = Math.random() * 80 + 10;
+                    b.style.top = `${posY}%`;
+                    b.style.left = `${posX}%`;
+                    box.appendChild(b);
+                    this.cache.cleanse.bacs.push({ el: b, x: 420 * (posX / 100), y: 420 * (posY / 100) });
+                }
+            }
+
+            initDome() {
+                const arena = document.getElementById('arena-box');
+                const dot = document.getElementById('chase-dot');
+                const msg = document.getElementById('taunt-msg');
+                if (arena) this.cache.dome = { el: arena, dot, msg, cx: 210, cy: 210, tcx: 210, tcy: 210 };
+            }
+
+            initMattress() {
+                const mattress = document.getElementById('mattress-grid');
+                if (!mattress) return;
+                for (let i = 0; i < 256; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'mattress-cell';
+                    cell.addEventListener('pointerenter', () => {
+                        cell.classList.add('pressed');
+                        setTimeout(() => cell.classList.remove('pressed'), 600);
+                    });
+                    mattress.appendChild(cell);
+                }
+            }
+
+            //[BUGFIX: CANVAS DPI & COORDINATE MAPPING]
+            initContract() {
+                const btn = document.getElementById('btn-sign');
+                const pad = document.getElementById('signature-pad');
+                const canvas = document.getElementById('sig-canvas');
+                const stamp = document.getElementById('stamp-overlay');
+                const msg = document.getElementById('contract-msg');
+                if (!btn || !canvas) return;
+
+                let ctx = canvas.getContext('2d');
+                let isDrawing = false;
+                let pixelsDrawn = 0;
+                let isSigned = false;
+
+                const setupCanvas = () => {
+                    const rect = canvas.getBoundingClientRect();
+                    const dpr = window.devicePixelRatio || 1;
+                    canvas.width = rect.width * dpr;
+                    canvas.height = rect.height * dpr;
+                    ctx.scale(dpr, dpr);
+                    canvas.style.width = `${rect.width}px`;
+                    canvas.style.height = `${rect.height}px`;
+
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = '#ff003c';
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = '#ff003c';
+                };
+
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    btn.style.display = 'none';
+                    pad.style.display = 'block';
+
+                    setupCanvas();
+                    // Force update layout cache as panel height changed
+                    setTimeout(() => this.engine.updateLayoutCache(), 100);
+                });
+
+                // Handle resize for retina display
+                window.addEventListener('resize', () => { if (pad.style.display === 'block') setupCanvas(); });
+
+                const draw = (e) => {
+                    if (!isDrawing || isSigned) return;
+                    const rect = canvas.getBoundingClientRect();
+                    // rect.left/top is relative to viewport. e.clientX/Y is also viewport.
+                    // This is perfectly robust even inside the virtual scroll wrapper!
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+
+                    pixelsDrawn++;
+
+                    // Trigger absolute doom
+                    if (pixelsDrawn > 80 && !isSigned) {
+                        isSigned = true;
+                        stamp.classList.add('stamped');
+
+                        msg.style.color = '#ff003c';
+                        msg.style.fontWeight = '700';
+                        msg.innerHTML = "DNA 擷取完成。<br>您的下半身控制權已成功移交至 AURA 神經網路。<br>系統已解鎖 GOD MODE（全域暴力覆寫模式）。";
+
+                        // Taptic Screen Shake
+                        document.body.classList.add('shake-active');
+                        setTimeout(() => document.body.classList.remove('shake-active'), 400);
+
+                        // Unlock GOD MODE properties
+                        document.body.classList.add('god-mode');
+                        document.querySelectorAll('.liquid-panel').forEach(p => p.style.animationPlayState = 'running');
+
+                        // Execute visual and narrative overrides
+                        document.querySelector('.island-text h6').innerText = 'WARNING: NEURAL OVERLOAD';
+                        document.querySelector('.island-text p').innerText = 'AURA 榨汁機引擎全功率輸出中';
+                        document.querySelector('.island-cover').style.animationDuration = '0.5s';
+
+                        // Wicked text rewrites - The Corporate Hentai approach
+                        const rewriteMap = {
+                            '重新定義你的<br>感官控制權。': '接管邊緣系統，<br>強制覆寫你的排卵與射精週期。',
+                            '完美無縫的<br>實體 3D 解剖。': '企業級監控，<br>高精度解析您的私密粘膜。',
+                            '18 兆次算力，<br>支配你的高潮。': '18 兆次降維打擊，<br>強制剝奪哺乳類的自由意志。',
+                            '打破距離，<br>量子伴侶糾纏。': '突破道德底線，<br>零延遲的多維度量子交尾。',
+                            '光速瓦解<br>所有生物殘留。': '啟動高溫電漿，<br>無痕氣化您昨晚的體液殘骸。',
+                            '企業級的<br>高潮數據報表。': '榨汁效能分析，<br>將您的失禁次數轉化為大數據。',
+                            '量子級閃避，<br>絕對貞操封鎖。': '奈米級強制鎖死，<br>阻斷任何非官方授權的摩擦行為。',
+                            '捕捉每一次<br>無助的翻身。': '高倍率壓力偵測，<br>無情計算您每一次劇痛的痙攣。'
+                        };
+
+                        document.querySelectorAll('h1').forEach(h1 => {
+                            Object.keys(rewriteMap).forEach(key => {
+                                if (h1.innerHTML.includes(key) || h1.innerHTML.replace(/\s+/g, '') === key.replace(/\s+/g, '')) {
+                                    h1.innerHTML = rewriteMap[key];
+                                }
+                            });
+                        });
+
+                        // Add crazy global hue rotation loop to bg-fluid-layer instead of body to save UI legibility
+                        document.querySelector('.bg-fluid-layer').style.animation = 'hueShift 8s infinite linear';
+                        if (!document.getElementById('god-styles')) {
+                            const sty = document.createElement('style');
+                            sty.id = 'god-styles';
+                            sty.innerHTML = `@keyframes hueShift { 0% { filter: url('#gooey-bg') hue-rotate(0deg) saturate(200%); } 100% { filter: url('#gooey-bg') hue-rotate(360deg) saturate(200%); } }
+                            body.god-mode .liquid-panel:hover { transform: scale(1.05) rotate(2deg) !important; transition: transform 0.3s var(--ease-bounce); }`;
+                            document.head.appendChild(sty);
+                        }
+                    }
+                };
+
+                canvas.addEventListener('pointerdown', (e) => {
+                    if (isSigned) return;
+                    isDrawing = true;
+                    canvas.setPointerCapture(e.pointerId);
+                    const rect = canvas.getBoundingClientRect();
+                    ctx.beginPath();
+                    ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+                });
+
+                canvas.addEventListener('pointermove', draw);
+                canvas.addEventListener('pointerup', () => { isDrawing = false; ctx.beginPath(); });
+                canvas.addEventListener('pointercancel', () => { isDrawing = false; ctx.beginPath(); });
+            }
         }
+
+        // Bootstrap Engine
+        window.addEventListener('DOMContentLoaded', () => new CyberMatrixEngine());
 
     </script>
 </body>
+
 </html>
